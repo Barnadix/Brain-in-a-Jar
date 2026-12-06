@@ -1,0 +1,116 @@
+/* ===== Variables : on change le style à un seul endroit ===== */
+:root {
+  --ink: #111;          /* traits et textes (noir du playmat) */
+  --paper: #fafafa;     /* fond (blanc cassé) */
+  --line: 3px;          /* épaisseur des traits */
+  --radius: 12px;
+}
+
+/* ===== Remise à zéro de base ===== */
+* {
+  box-sizing: border-box;  /* la bordure est comptée dans la largeur */
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+}
+
+/* ===== Conteneur principal : mobile first, 480px max ===== */
+.app {
+  max-width: 480px;
+  min-height: 100vh;
+  margin: 0 auto;          /* centré sur PC */
+  padding: 16px;
+  display: flex;
+  flex-direction: column;  /* empile les zones verticalement */
+  gap: 16px;
+}
+
+/* ===== En-tête ===== */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: var(--line) solid var(--ink);
+  padding-bottom: 8px;
+}
+
+.pet-name { font-size: 1.6rem; }
+.day      { font-size: 1.1rem; font-weight: bold; }
+
+/* ===== Zone du bocal ===== */
+.jar-zone {
+  flex: 1;                 /* prend tout l'espace restant */
+  min-height: 260px;
+  border: var(--line) dashed var(--ink);
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.placeholder { opacity: 0.5; }
+
+/* ===== Jauge d'humeur ===== */
+.mood-title {
+  font-size: 1rem;
+  margin-bottom: 8px;
+}
+
+.mood-gauge {
+  list-style: none;
+  display: flex;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  overflow: hidden;        /* coupe les coins des cases */
+}
+
+.mood-step {
+  flex: 1;                 /* 4 cases de même largeur */
+  text-align: center;
+  padding: 10px 4px;
+  font-size: 0.85rem;
+}
+
+.mood-step + .mood-step {
+  border-left: var(--line) solid var(--ink);
+}
+
+/* Case de l'humeur actuelle : inversée noir/blanc */
+.mood-step.active {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: bold;
+}
+
+/* ===== Boutons d'action : gros et tactiles ===== */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.btn {
+  min-height: 56px;        /* > 48px : confortable au doigt */
+  font-size: 1rem;
+  font-weight: bold;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.btn:active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

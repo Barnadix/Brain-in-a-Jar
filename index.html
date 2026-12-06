@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <!-- Indispensable pour le mobile : la page prend la largeur réelle de l'écran -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brain in a Jar</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app">
+
+    <!-- En-tête : nom du cerveau + jour en cours -->
+    <header class="header">
+      <h1 class="pet-name" id="pet-name">Brainy</h1>
+      <p class="day">
+        <span data-i18n="day">Jour</span>
+        <span id="day-count">1</span>
+      </p>
+    </header>
+
+    <!-- Zone du bocal : le SVG du cerveau viendra ici à l'étape 2 -->
+    <section class="jar-zone" id="jar-zone">
+      <p class="placeholder" data-i18n="jarPlaceholder">[ bocal ]</p>
+    </section>
+
+    <!-- Jauge d'humeur : Éveillé ← Troublé ← Stable ← Content -->
+    <section class="mood">
+      <h2 class="mood-title" data-i18n="mood">Humeur</h2>
+      <ol class="mood-gauge" id="mood-gauge">
+        <li class="mood-step" data-mood="awakened" data-i18n="moodAwakened">Éveillé</li>
+        <li class="mood-step" data-mood="troubled" data-i18n="moodTroubled">Troublé</li>
+        <li class="mood-step" data-mood="stable"   data-i18n="moodStable">Stable</li>
+        <li class="mood-step active" data-mood="content" data-i18n="moodContent">Content</li>
+      </ol>
+    </section>
+
+    <!-- Les 3 actions du joueur -->
+    <nav class="actions">
+      <button class="btn" id="btn-feed" data-i18n="feed">Nourrir</button>
+      <button class="btn" id="btn-play" data-i18n="play">Jouer</button>
+      <button class="btn" id="btn-fog"  data-i18n="fog">Brouillard</button>
+    </nav>
+
+  </main>
+
+  <!-- type="module" : permet import/export entre nos fichiers JS -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
