@@ -102,6 +102,36 @@
       </svg>
     </section>
 
+    <!-- Besoins du jour : des "jetons" comme sur le playmat -->
+    <section class="needs">
+      <div class="need">
+        <span class="need-label" data-i18n="needFood">Repas</span>
+        <span class="tokens">
+          <span class="token" data-meal="breakfast"></span>
+          <span class="token" data-meal="lunch"></span>
+          <span class="token" data-meal="dinner"></span>
+        </span>
+      </div>
+      <div class="need">
+        <span class="need-label" data-i18n="needPlay">Jeu</span>
+        <span class="tokens">
+          <span class="token" data-play="1"></span>
+          <span class="token" data-play="2"></span>
+        </span>
+      </div>
+      <div class="need">
+        <span class="need-label" data-i18n="needFog">Brouillard</span>
+        <span class="fog-count" id="fog-count">0</span>
+      </div>
+      <div class="need">
+        <span class="need-label" data-i18n="needLove">Amour</span>
+        <svg class="heart" id="love-heart" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12,21 C5,15 2,11 2,7.5 C2,4.5 4.5,2 7.5,2 C9.5,2 11,3 12,5
+                   C13,3 14.5,2 16.5,2 C19.5,2 22,4.5 22,7.5 C22,11 19,15 12,21 Z"/>
+        </svg>
+      </div>
+    </section>
+
     <!-- Jauge d'humeur : Éveillé ← Troublé ← Stable ← Content -->
     <section class="mood">
       <h2 class="tag" data-i18n="mood">Humeur</h2>
@@ -160,9 +190,132 @@
       <button class="btn" id="btn-fog"  data-i18n="fog">Brouillard</button>
     </nav>
 
+    <!-- Attente d'1 h entre deux tentatives : le JS n'écrit que le nombre -->
+    <p class="cooldown" id="cooldown" hidden>
+      <span data-i18n="cooldownBefore">Prochaine activité dans</span>
+      <span id="cooldown-min">60</span>
+      <span data-i18n="cooldownUnit">min</span>
+    </p>
+
+    <!-- Outil de test : visible seulement en mode ?debug -->
+    <button class="btn-link debug-only" id="btn-next-day" data-i18n="debugNextDay" hidden>
+      Jour suivant (test)
+    </button>
+
     <p class="credit" data-i18n="credit">D'après Brain in a Jar de TechDweeb</p>
 
   </main>
+
+  <!-- Écran du jeu de dés : un <dialog> qui s'ouvre par-dessus la page principale -->
+  <dialog class="dice-screen" id="dice-screen">
+    <header class="dice-header">
+      <!-- Titre = activité choisie : le JS n'affiche que la bonne -->
+      <h2 class="tag dice-title">
+        <span data-activity="feed" data-i18n="feed">Nourrir</span>
+        <span data-activity="play" data-i18n="play">Jouer</span>
+        <span data-activity="fog"  data-i18n="fog">Brouillard</span>
+      </h2>
+      <p class="dice-count">
+        <span id="dice-count">6</span> <span data-i18n="diceUnit">dés</span>
+      </p>
+    </header>
+
+    <!-- Les dés (fabriqués par le JS) -->
+    <div class="dice" id="dice"></div>
+
+    <!-- Résultat du lancer -->
+    <div class="dice-result">
+      <p class="tag" id="result-success" data-i18n="rollSuccess" hidden>Réussi !</p>
+      <p class="tag" id="result-fail" data-i18n="rollFail" hidden>Raté…</p>
+      <p class="equation" id="equation"></p>
+    </div>
+
+    <div class="dice-actions">
+      <button class="btn" id="btn-roll" data-i18n="roll">Lancer les dés</button>
+      <!-- Brouillard en chaîne : relancer tant qu'on réussit -->
+      <button class="btn" id="btn-reroll" data-i18n="reroll" hidden>Relancer</button>
+      <button class="btn-link" id="btn-back" data-i18n="back">Retour</button>
+    </div>
+  </dialog>
+
+  <!-- Écran du contrôle d'humeur du matin -->
+  <dialog class="dice-screen" id="morning-screen">
+    <!-- Bouton "?" : affiche / masque le rappel du calcul -->
+    <button class="help-btn" id="btn-morning-help"
+            aria-expanded="false" aria-controls="morning-formula"
+            aria-label="Afficher le calcul">?</button>
+
+    <header class="dice-header">
+      <h2 class="tag dice-title" data-i18n="morningTitle">Test d'humeur du matin</h2>
+      <p class="morning-day">
+        <span data-i18n="dayStart">Début du jour</span> <span id="morning-day">2</span>
+      </p>
+    </header>
+
+    <!-- Bilan de la veille : le JS ne remplit que les nombres -->
+    <div class="recap-block">
+    <p class="recap-title" data-i18n="morningSubtitle">Le bilan d'hier</p>
+    <ul class="recap">
+      <li><span data-i18n="needFood">Repas</span> <span id="recap-meals">0</span></li>
+      <li><span data-i18n="needPlay">Jeu</span> <span id="recap-play">0</span></li>
+      <li><span data-i18n="needLove">Amour</span> <span id="recap-love">0</span></li>
+      <li class="recap-total">
+        <span data-i18n="care">Soins</span>
+        <!-- Détail du calcul, ex. "1 + 1 + 0 =", puis le total -->
+        <span><span class="recap-detail" id="recap-care-detail"></span> <span id="recap-care">0</span></span>
+      </li>
+      <li class="recap-total"><span data-i18n="fogLeft">Brouillard restant</span> <span id="recap-fog">0</span></li>
+    </ul>
+    </div>
+
+    <!-- Comment se calcule le jet : formule + barème (la ligne appliquée s'allume après le lancer).
+         Caché par défaut, affiché avec le bouton "?" -->
+    <div class="formula" id="morning-formula" hidden>
+      <!-- 1) Le calcul principal : le jet du test d'humeur -->
+      <p class="formula-line">
+        <span data-i18n="moodTest">Test d'humeur</span> =
+        <span data-i18n="formulaDice">2 dés</span> + <span data-i18n="care">Soins</span>
+        − <span data-i18n="fogLeft">Brouillard restant</span>
+      </p>
+      <ul class="thresholds">
+        <li data-rule="natural12"><span data-i18n="ruleNatural12">Double 6</span> <span data-i18n="ruleUp2">ignore tout et augmente de 2</span></li>
+        <li data-rule="high"><span data-i18n="ruleHigh">9 ou plus</span> <span data-i18n="ruleUp1">augmente de 1</span></li>
+        <li data-rule="mid"><span data-i18n="ruleMid">6 à 8</span> <span data-i18n="ruleStay">ne bouge pas</span></li>
+        <li data-rule="low"><span data-i18n="ruleLow">5 ou moins</span> <span data-i18n="ruleDown1">descend de 1</span></li>
+        <li data-rule="natural2"><span data-i18n="ruleNatural2">Double 1</span> <span data-i18n="ruleDown2">ignore tout et descend de 2</span></li>
+      </ul>
+
+      <!-- 2) En second plan (grisé) : d'où viennent les soins -->
+      <p class="formula-note" data-i18n="careNote">
+        (Soins = Repas + Jeu + Amour. Amour = 1 si la journée était parfaite,
+        soit 3 repas, 2 jeux et plus aucun brouillard.)
+      </p>
+    </div>
+
+    <div class="dice" id="morning-dice"></div>
+
+    <!-- Résultat : le JS affiche seulement les bons paragraphes -->
+    <div class="dice-result">
+      <p class="tag" data-natural="12" data-i18n="natural12" hidden>Double 6 !</p>
+      <p class="tag" data-natural="2"  data-i18n="natural2" hidden>Double 1 !</p>
+      <p class="equation" id="morning-equation"></p>
+      <p class="outcome" data-outcome="up2"      data-i18n="outcomeUp2" hidden>L'humeur augmente de 2</p>
+      <p class="outcome" data-outcome="up1"      data-i18n="outcomeUp1" hidden>L'humeur augmente</p>
+      <p class="outcome" data-outcome="stay"     data-i18n="outcomeStay" hidden>L'humeur ne bouge pas</p>
+      <p class="outcome" data-outcome="max"      data-i18n="outcomeMax" hidden>Déjà au plus haut !</p>
+      <p class="outcome" data-outcome="awakenedNoUp" data-i18n="outcomeAwakenedNoUp" hidden>Un cerveau éveillé ne va jamais mieux…</p>
+      <p class="outcome" data-outcome="down1"    data-i18n="outcomeDown1" hidden>L'humeur descend</p>
+      <p class="outcome" data-outcome="down2"    data-i18n="outcomeDown2" hidden>L'humeur descend de 2</p>
+      <p class="outcome" data-outcome="awakened" data-i18n="outcomeAwakened" hidden>Il s'est éveillé… Il sait ce que tu as fait.</p>
+      <p class="outcome" data-outcome="dead"     data-i18n="outcomeDead" hidden>Le cerveau est mort.</p>
+    </div>
+
+    <div class="dice-actions">
+      <!-- autofocus : à l'ouverture, le focus va sur "Lancer" et pas sur le bouton "?" -->
+      <button class="btn" id="btn-morning-roll" data-i18n="rollMood" autofocus>Lancer les dés pour tester l'humeur</button>
+      <button class="btn" id="btn-morning-continue" data-i18n="continue" hidden>Continuer</button>
+    </div>
+  </dialog>
 
   <!-- type="module" : permet import/export entre nos fichiers JS -->
   <script type="module" src="js/main.js"></script>

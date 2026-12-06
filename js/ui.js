@@ -1,0 +1,227 @@
+// ui.js — L'affichage (la "vue de supervision") : lit l'état, met à jour le HTML.
+// Ne modifie jamais l'état : il se contente de l'afficher.
+import { canAttempt, getCooldownLeft, getCurrentMeal, hasLove } from './pet.js';
+
+// On récupère une seule fois les éléments du HTML dont on a besoin
+const el = {
+  // Écran principal
+  name: document.querySelector('#pet-name'),
+  day: document.querySelector('#day-count'),
+  moodSteps: document.querySelectorAll('.mood-step'),
+  mealTokens: document.querySelectorAll('[data-meal]'),
+  playTokens: document.querySelectorAll('[data-play]'),
+  fogCount: document.querySelector('#fog-count'),
+  heart: document.querySelector('#love-heart'),
+  actionButtons: {
+    feed: document.querySelector('#btn-feed'),
+    play: document.querySelector('#btn-play'),
+    fog: document.querySelector('#btn-fog'),
+  },
+  cooldown: document.querySelector('#cooldown'),
+  cooldownMin: document.querySelector('#cooldown-min'),
+
+  // Écran de dés
+  diceScreen: document.querySelector('#dice-screen'),
+  activityLabels: document.querySelectorAll('[data-activity]'),
+  diceCount: document.querySelector('#dice-count'),
+  dice: document.querySelector('#dice'),
+  success: document.querySelector('#result-success'),
+  fail: document.querySelector('#result-fail'),
+  equation: document.querySelector('#equation'),
+  rollBtn: document.querySelector('#btn-roll'),
+  rerollBtn: document.querySelector('#btn-reroll'),
+
+  // Écran du matin
+  morningScreen: document.querySelector('#morning-screen'),
+  morningDay: document.querySelector('#morning-day'),
+  morningFormula: document.querySelector('#morning-formula'),
+  morningHelpBtn: document.querySelector('#btn-morning-help'),
+  rules: document.querySelectorAll('[data-rule]'),
+  recapMeals: document.querySelector('#recap-meals'),
+  recapPlay: document.querySelector('#recap-play'),
+  recapLove: document.querySelector('#recap-love'),
+  recapCare: document.querySelector('#recap-care'),
+  recapCareDetail: document.querySelector('#recap-care-detail'),
+  recapFog: document.querySelector('#recap-fog'),
+  morningDice: document.querySelector('#morning-dice'),
+  naturals: document.querySelectorAll('[data-natural]'),
+  morningEquation: document.querySelector('#morning-equation'),
+  outcomes: document.querySelectorAll('[data-outcome]'),
+  morningRollBtn: document.querySelector('#btn-morning-roll'),
+  morningContinueBtn: document.querySelector('#btn-morning-continue'),
+
+  // Outils de test
+  debugOnly: document.querySelectorAll('.debug-only'),
+};
+
+// Affiche les outils de test (mode ?debug)
+export function showDebugTools() {
+  el.debugOnly.forEach((tool) => { tool.hidden = false; });
+}
+
+// ===== Écran principal =====
+export function render(pet, now) {
+  el.name.textContent = pet.name;
+  el.day.textContent = pet.day;
+
+  // Jauge : active le visage dont le data-mood correspond à l'humeur actuelle
+  el.moodSteps.forEach((step) => {
+    step.classList.toggle('active', step.dataset.mood === pet.mood);
+  });
+
+  // Repas : jeton rempli si donné ; le créneau en cours est entouré
+  const currentMeal = getCurrentMeal(now);
+  el.mealTokens.forEach((token) => {
+    const meal = token.dataset.meal;
+    token.classList.toggle('filled', pet.today.meals[meal]);
+    token.classList.toggle('current', meal === currentMeal);
+  });
+
+  // Jeu : jeton n°1 rempli si au moins 1 jeu, n°2 si 2 jeux
+  el.playTokens.forEach((token) => {
+    token.classList.toggle('filled', pet.today.play >= Number(token.dataset.play));
+  });
+
+  el.fogCount.textContent = pet.today.fog;
+  el.heart.classList.toggle('filled', hasLove(pet));
+
+  // Boutons : grisés si la règle ne permet pas la tentative
+  for (const [activity, button] of Object.entries(el.actionButtons)) {
+    button.disabled = !canAttempt(pet, activity, now);
+  }
+
+  // Compte à rebours de l'attente d'1 h (arrondi à la minute supérieure)
+  const left = getCooldownLeft(pet, now);
+  el.cooldown.hidden = left === 0;
+  el.cooldownMin.textContent = Math.ceil(left / 60000);
+}
+
+// ===== Écran de dés =====
+
+// Fabrique un dé à l'écran (value = chiffre, ou "?" avant le lancer)
+function createDie(value, extraClass) {
+  const die = document.createElement('div');
+  die.className = 'die';
+  if (extraClass) die.classList.add(extraClass);
+  die.textContent = value;
+  return die;
+}
+
+// Ouvre l'écran : bon titre, bon nombre de dés "vides", résultat effacé
+export function openDiceScreen(activity, diceCount) {
+  el.activityLabels.forEach((label) => {
+    label.hidden = label.dataset.activity !== activity;
+  });
+  el.diceCount.textContent = diceCount;
+
+  el.dice.innerHTML = '';
+  for (let i = 0; i < diceCount; i++) {
+    el.dice.appendChild(createDie('?', 'die-empty'));
+  }
+
+  el.success.hidden = true;
+  el.fail.hidden = true;
+  el.equation.textContent = '';
+  el.rollBtn.hidden = false;
+  el.rerollBtn.hidden = true;
+
+  el.diceScreen.showModal();   // ouverture en "modal" : le reste de la page est bloqué
+}
+
+export function closeDiceScreen() {
+  el.diceScreen.close();
+}
+
+// Affiche les dés lancés et met en valeur les 2 paires gagnantes.
+// canReroll = true si on peut enchaîner (brouillard réussi et il en reste)
+export function renderDice(dice, pairs, canReroll) {
+  el.dice.innerHTML = '';
+  dice.forEach((value, index) => {
+    const die = createDie(value);
+    if (pairs) {
+      if (pairs[0].includes(index)) die.classList.add('pair-a');
+      if (pairs[1].includes(index)) die.classList.add('pair-b');
+    }
+    el.dice.appendChild(die);
+  });
+
+  el.success.hidden = !pairs;   // pas de paires → on cache "Réussi"
+  el.fail.hidden = !!pairs;     // des paires → on cache "Raté"
+  el.equation.textContent = pairs
+    ? `${dice[pairs[0][0]]} + ${dice[pairs[0][1]]} = ${dice[pairs[1][0]]} + ${dice[pairs[1][1]]}`
+    : '';
+
+  el.rollBtn.hidden = true;        // une tentative = un lancer...
+  el.rerollBtn.hidden = !canReroll; // ...sauf la chaîne du brouillard
+}
+
+// ===== Écran du matin =====
+
+// Ouvre l'écran avec le bilan d'hier (care = résultat de getCare, fog = brouillard restant)
+export function openMorningScreen(newDay, care, fog) {
+  el.morningDay.textContent = newDay;
+  el.rules.forEach((li) => li.classList.remove('active'));
+  // Rappel du calcul caché à chaque nouveau matin (celui qui en a besoin l'ouvre avec "?")
+  el.morningFormula.hidden = true;
+  el.morningHelpBtn.setAttribute('aria-expanded', 'false');
+  el.recapMeals.textContent = care.meals;
+  el.recapPlay.textContent = care.play;
+  el.recapLove.textContent = care.love;
+  el.recapCareDetail.textContent = `${care.meals} + ${care.play} + ${care.love} =`;
+  el.recapCare.textContent = care.total;
+  el.recapFog.textContent = fog;
+
+  el.morningDice.innerHTML = '';
+  el.morningDice.appendChild(createDie('?', 'die-empty'));
+  el.morningDice.appendChild(createDie('?', 'die-empty'));
+
+  el.naturals.forEach((p) => { p.hidden = true; });
+  el.outcomes.forEach((p) => { p.hidden = true; });
+  el.morningEquation.textContent = '';
+  el.morningRollBtn.hidden = false;
+  el.morningContinueBtn.hidden = true;
+
+  el.morningScreen.showModal();
+}
+
+// Affiche le jet du matin et ce qu'il a provoqué
+export function renderMorningResult(die1, die2, care, fog, roll, outcome) {
+  el.morningDice.innerHTML = '';
+  el.morningDice.appendChild(createDie(die1));
+  el.morningDice.appendChild(createDie(die2));
+
+  el.naturals.forEach((p) => {
+    p.hidden = Number(p.dataset.natural) !== roll.natural;
+  });
+  // Équation seulement pour un jet "normal" (les doubles ignorent les modificateurs)
+  el.morningEquation.textContent = roll.natural
+    ? ''
+    : `${die1} + ${die2} + ${care} − ${fog} = ${roll.total}`;
+
+  // Allume la ligne du barème qui s'est appliquée
+  let rule;
+  if (roll.natural === 12) rule = 'natural12';
+  else if (roll.natural === 2) rule = 'natural2';
+  else if (roll.delta > 0) rule = 'high';
+  else if (roll.delta < 0) rule = 'low';
+  else rule = 'mid';
+  el.rules.forEach((li) => li.classList.toggle('active', li.dataset.rule === rule));
+
+  el.outcomes.forEach((p) => {
+    p.hidden = p.dataset.outcome !== outcome;
+  });
+
+  el.morningRollBtn.hidden = true;
+  el.morningContinueBtn.hidden = false;
+}
+
+// Bouton "?" : affiche ou masque le rappel du calcul (refermé à chaque nouveau matin).
+export function toggleMorningHelp() {
+  const show = el.morningFormula.hidden;
+  el.morningFormula.hidden = !show;
+  el.morningHelpBtn.setAttribute('aria-expanded', String(show));
+}
+
+export function closeMorningScreen() {
+  el.morningScreen.close();
+}
