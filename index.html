@@ -5,6 +5,10 @@
   <!-- Indispensable pour le mobile : la page prend la largeur réelle de l'écran -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Brain in a Jar</title>
+  <!-- Police manuscrite "Patrick Hand" (Google Fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -13,25 +17,139 @@
     <!-- En-tête : nom du cerveau + jour en cours -->
     <header class="header">
       <h1 class="pet-name" id="pet-name">Brainy</h1>
-      <p class="day">
+      <p class="tag day">
         <span data-i18n="day">Jour</span>
         <span id="day-count">1</span>
       </p>
     </header>
 
-    <!-- Zone du bocal : le SVG du cerveau viendra ici à l'étape 2 -->
+    <!-- Zone du bocal : dessin SVG "inline" (directement dans le HTML) -->
     <section class="jar-zone" id="jar-zone">
-      <p class="placeholder" data-i18n="jarPlaceholder">[ bocal ]</p>
+      <svg class="jar-svg" viewBox="0 0 220 262" role="img" aria-labelledby="jar-title">
+        <title id="jar-title" data-i18n="jarTitle">Un cerveau dans un bocal</title>
+
+        <!-- defs : des "outils" réutilisables, qui ne s'affichent pas seuls -->
+        <defs>
+          <!-- Filtre "trait tremblé" : du bruit qui déforme légèrement les traits -->
+          <filter id="wobble">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.5"/>
+          </filter>
+        </defs>
+
+        <!-- Panneau noir aux coins arrondis (le filtre le rend légèrement "fait main") -->
+        <rect class="fill-ink" x="4" y="4" width="212" height="254" rx="18" filter="url(#wobble)"/>
+
+        <g class="drawing" filter="url(#wobble)">
+          <!-- Halo blanc autour du bocal, pour qu'il se détache du fond noir -->
+          <path class="halo" d="M66,64 C34,70 30,92 30,112 L30,214 C30,236 46,244 68,244
+                                L152,244 C174,244 190,236 190,214 L190,112 C190,92 186,70 154,64 Z"/>
+          <rect class="halo" x="60" y="22" width="100" height="32" rx="8"/>
+
+          <!-- Couvercle noir avec 2 rainures blanches -->
+          <rect class="fill-ink" x="60" y="22" width="100" height="32" rx="8"/>
+          <path class="groove" d="M70,33 L150,33 M70,43 L150,43"/>
+          <!-- Col du bocal -->
+          <rect class="fill-paper" x="68" y="54" width="84" height="12"/>
+          <!-- Corps du bocal -->
+          <path class="fill-paper" d="M66,64 C34,70 30,92 30,112 L30,214 C30,236 46,244 68,244
+                                      L152,244 C174,244 190,236 190,214 L190,112 C190,92 186,70 154,64 Z"/>
+          <!-- Surface du liquide -->
+          <path class="thin" d="M33,94 q16,-5 32,0 t32,0 t32,0 t32,0 t24,0"/>
+          <!-- Reflets sur le verre : à gauche (courbe + long trait + tiret), à droite (coin du bas) -->
+          <path d="M42,86 Q44,76 54,71"/>
+          <path d="M39,106 L39,142 M39,152 L39,160"/>
+          <path class="medium" d="M181,192 L181,212 Q181,226 170,232"/>
+          <!-- Particules noires au-dessus du cerveau (ce qu'il a "expiré") -->
+          <circle class="fill-ink no-stroke" cx="88"  cy="110" r="2"/>
+          <circle class="fill-ink no-stroke" cx="104" cy="103" r="2.8"/>
+          <circle class="fill-ink no-stroke" cx="124" cy="108" r="2.2"/>
+          <circle class="fill-ink no-stroke" cx="140" cy="101" r="1.6"/>
+
+          <!-- Cerveau : groupe extérieur = position, groupe intérieur = animation -->
+          <g transform="translate(0 4)">
+            <g class="brain">
+              <!-- Silhouette en "bosses" (arcs A) -->
+              <path class="fill-ink thin"
+                    d="M174.7,166.3 A10.7,10.7 0 0 1 167.2,182.5 A15.9,15.9 0 0 1 144.3,190.9
+                       A12.8,12.8 0 0 1 123.1,200.7 A15.9,15.9 0 0 1 96.7,199.7 A15.1,15.1 0 0 1 75.1,191
+                       A13.6,13.6 0 0 1 51.9,182.5 A10.4,10.4 0 0 1 46.7,165.9 A10.4,10.4 0 0 1 47,149.9
+                       A9.6,9.6 0 0 1 52.1,133.2 A14.9,14.9 0 0 1 75.4,124.8 A15.2,15.2 0 0 1 97.2,116.4
+                       A14.5,14.5 0 0 1 123.6,115.3 A14,14 0 0 1 144.7,125.3 A15.7,15.7 0 0 1 167.3,133.8
+                       A9.8,9.8 0 0 1 175,149.9 A9.8,9.8 0 0 1 174.7,166.3 Z"/>
+              <!-- Sillons blancs -->
+              <path class="sulci" d="
+                M62,150 q8,-10 16,-2 q6,8 14,0
+                M58,168 q8,4 6,14
+                M72,172 q6,8 14,2 q8,-6 2,-12
+                M82,134 q10,-6 16,4 q4,8 12,4
+                M98,158 q-6,-10 4,-14 q10,-2 10,8
+                M90,186 q8,-8 16,0 q6,6 14,-2
+                M112,132 q8,-8 18,0
+                M122,166 q-8,-8 0,-14 q10,-4 14,6 q2,8 10,6
+                M134,186 q6,-10 16,-4
+                M146,142 q10,-2 12,8 q0,8 8,10"/>
+            </g>
+          </g>
+        </g>
+
+        <!-- Bulles : elles sortent du haut du cerveau et montent (hors filtre, pour rester rondes) -->
+        <g class="bubbles">
+          <circle class="bubble" cx="96"  cy="118" r="3.5"/>
+          <circle class="bubble" cx="132" cy="120" r="2.5"/>
+          <circle class="bubble" cx="114" cy="116" r="4"/>
+        </g>
+      </svg>
     </section>
 
     <!-- Jauge d'humeur : Éveillé ← Troublé ← Stable ← Content -->
     <section class="mood">
-      <h2 class="mood-title" data-i18n="mood">Humeur</h2>
+      <h2 class="tag" data-i18n="mood">Humeur</h2>
       <ol class="mood-gauge" id="mood-gauge">
-        <li class="mood-step" data-mood="awakened" data-i18n="moodAwakened">Éveillé</li>
-        <li class="mood-step" data-mood="troubled" data-i18n="moodTroubled">Troublé</li>
-        <li class="mood-step" data-mood="stable"   data-i18n="moodStable">Stable</li>
-        <li class="mood-step active" data-mood="content" data-i18n="moodContent">Content</li>
+
+        <li class="mood-step" data-mood="awakened">
+          <svg class="face" viewBox="0 0 44 44" aria-hidden="true">
+            <!-- Traits "choc" sous l'œil + cils (restent noirs même si actif) -->
+            <path class="lash" d="M8,35 L5,39 M22,37 L22,42 M36,35 L39,39"/>
+            <path class="lash" d="M7,20 L3,16 M13,17 L10,11 M22,15 L22,9 M31,17 L34,11 M37,20 L41,16"/>
+            <!-- Œil en amande, iris, petite pupille -->
+            <path class="head eye" d="M4,25 Q22,7 40,25 Q22,43 4,25 Z"/>
+            <circle class="feat iris" cx="22" cy="25" r="6"/>
+            <circle class="dot" cx="22" cy="25" r="2.2"/>
+          </svg>
+          <span data-i18n="moodAwakened">Éveillé</span>
+        </li>
+
+        <li class="mood-step" data-mood="troubled">
+          <svg class="face" viewBox="0 0 44 44" aria-hidden="true">
+            <circle class="head" cx="22" cy="22" r="18"/>
+            <circle class="dot" cx="16" cy="18" r="2.5"/>
+            <circle class="dot" cx="28" cy="18" r="2.5"/>
+            <path class="feat" d="M14,31 q8,-8 16,0"/>
+          </svg>
+          <span data-i18n="moodTroubled">Troublé</span>
+        </li>
+
+        <li class="mood-step" data-mood="stable">
+          <svg class="face" viewBox="0 0 44 44" aria-hidden="true">
+            <circle class="head" cx="22" cy="22" r="18"/>
+            <circle class="dot" cx="16" cy="18" r="2.5"/>
+            <circle class="dot" cx="28" cy="18" r="2.5"/>
+            <path class="feat" d="M14,28 L30,28"/>
+          </svg>
+          <span data-i18n="moodStable">Stable</span>
+        </li>
+
+        <li class="mood-step active" data-mood="content">
+          <svg class="face" viewBox="0 0 44 44" aria-hidden="true">
+            <circle class="head" cx="22" cy="22" r="18"/>
+            <circle class="dot" cx="16" cy="18" r="2.5"/>
+            <circle class="dot" cx="28" cy="18" r="2.5"/>
+            <path class="feat" d="M14,26 q8,8 16,0"/>
+          </svg>
+          <span data-i18n="moodContent">Content</span>
+        </li>
+
       </ol>
     </section>
 
@@ -41,6 +159,8 @@
       <button class="btn" id="btn-play" data-i18n="play">Jouer</button>
       <button class="btn" id="btn-fog"  data-i18n="fog">Brouillard</button>
     </nav>
+
+    <p class="credit" data-i18n="credit">D'après Brain in a Jar de TechDweeb</p>
 
   </main>
 

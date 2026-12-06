@@ -3,7 +3,13 @@
   --ink: #111;          /* traits et textes (noir du playmat) */
   --paper: #fafafa;     /* fond (blanc cassé) */
   --line: 3px;          /* épaisseur des traits */
-  --radius: 12px;
+  --font: 'Patrick Hand', system-ui, sans-serif;
+
+  /* Bords "déchirés" réutilisés par les étiquettes et les boutons */
+  --torn-tag: polygon(0 12%, 6% 0, 20% 8%, 38% 0, 55% 6%, 72% 0, 90% 7%, 100% 0, 97% 50%,
+                      100% 100%, 82% 92%, 64% 100%, 46% 93%, 28% 100%, 10% 92%, 0 100%, 3% 50%);
+  --torn-btn: polygon(0 8%, 10% 0, 30% 6%, 50% 0, 70% 5%, 90% 0, 100% 8%, 98% 50%, 100% 92%,
+                      88% 100%, 68% 95%, 48% 100%, 28% 95%, 8% 100%, 0 92%, 2% 50%);
 }
 
 /* ===== Remise à zéro de base ===== */
@@ -16,7 +22,7 @@
 body {
   background: var(--paper);
   color: var(--ink);
-  font-family: system-ui, sans-serif;
+  font-family: var(--font);
 }
 
 /* ===== Conteneur principal : mobile first, 480px max ===== */
@@ -27,67 +33,145 @@ body {
   padding: 16px;
   display: flex;
   flex-direction: column;  /* empile les zones verticalement */
-  gap: 16px;
+  gap: 14px;
+}
+
+/* ===== Étiquette blanc sur noir aux bords déchirés (style du zine) ===== */
+.tag {
+  display: inline-block;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 4px 14px 2px;
+  font-size: 1.2rem;
+  font-weight: normal;
+  text-transform: uppercase;
+  clip-path: var(--torn-tag);
 }
 
 /* ===== En-tête ===== */
 .header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  border-bottom: var(--line) solid var(--ink);
-  padding-bottom: 8px;
+  align-items: center;
 }
 
-.pet-name { font-size: 1.6rem; }
-.day      { font-size: 1.1rem; font-weight: bold; }
+.pet-name { font-size: 2rem; letter-spacing: 1px; }
 
 /* ===== Zone du bocal ===== */
 .jar-zone {
   flex: 1;                 /* prend tout l'espace restant */
-  min-height: 260px;
-  border: var(--line) dashed var(--ink);
-  border-radius: var(--radius);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.placeholder { opacity: 0.5; }
+.jar-svg {
+  width: 100%;
+  display: block;
+  max-height: 58vh;        /* jamais plus de 58 % de la hauteur d'écran */
+}
 
-/* ===== Jauge d'humeur ===== */
-.mood-title {
-  font-size: 1rem;
-  margin-bottom: 8px;
+/* Style commun du dessin : les couleurs viennent de nos variables CSS */
+.drawing {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-linecap: round;   /* bouts de traits arrondis = effet feutre */
+  stroke-linejoin: round;
+}
+
+.fill-ink   { fill: var(--ink); }
+.fill-paper { fill: var(--paper); }
+.no-stroke  { stroke: none; }
+.thin       { stroke-width: 3; }
+.medium     { stroke-width: 4; }
+.halo       { stroke: var(--paper); stroke-width: 14; }   /* contour blanc épais */
+.groove     { stroke: var(--paper); stroke-width: 3; }    /* rainures du couvercle */
+.sulci      { stroke: var(--paper); stroke-width: 4.5; }  /* sillons blancs du cerveau */
+
+/* ===== Le cerveau flotte doucement ===== */
+.brain {
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+
+/* ===== Les bulles montent du cerveau vers la surface ===== */
+.bubble {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+  /* "backwards" : pendant le délai, la bulle reste invisible (état 0%) */
+  animation: rise 3.6s ease-in infinite backwards;
+}
+.bubble:nth-of-type(2) { animation-delay: 1.2s; }
+.bubble:nth-of-type(3) { animation-delay: 2.4s; }
+
+@keyframes rise {
+  0%   { transform: translateY(0);     opacity: 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { transform: translateY(-24px); opacity: 0; }
+}
+
+/* Accessibilité : pas d'animation si l'utilisateur l'a désactivée dans son système */
+@media (prefers-reduced-motion: reduce) {
+  .brain, .bubble { animation: none; }
+}
+
+/* ===== Jauge d'humeur en visages ===== */
+.mood {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
 
 .mood-gauge {
   list-style: none;
   display: flex;
-  border: var(--line) solid var(--ink);
-  border-radius: var(--radius);
-  overflow: hidden;        /* coupe les coins des cases */
+  justify-content: center;
+  width: 100%;
 }
 
 .mood-step {
-  flex: 1;                 /* 4 cases de même largeur */
-  text-align: center;
-  padding: 10px 4px;
-  font-size: 0.85rem;
+  position: relative;
+  width: 25%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 1rem;
 }
 
-.mood-step + .mood-step {
-  border-left: var(--line) solid var(--ink);
+/* Trait de liaison entre deux visages (dessiné avant chaque visage sauf le premier) */
+.mood-step + .mood-step::before {
+  content: '';
+  position: absolute;
+  top: 22px;
+  right: calc(50% + 24px);
+  width: calc(100% - 48px);
+  border-top: var(--line) solid var(--ink);
 }
 
-/* Case de l'humeur actuelle : inversée noir/blanc */
-.mood-step.active {
-  background: var(--ink);
-  color: var(--paper);
-  font-weight: bold;
-}
+.face { width: 44px; height: 44px; }
+.face .head { fill: var(--paper); stroke: var(--ink); stroke-width: 4; }
+.face .feat { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.face .dot  { fill: var(--ink); }
+.face .eye  { stroke-width: 3.5; stroke-linejoin: round; }
+.face .iris { stroke-width: 2.5; }
+.face .lash { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
 
-/* ===== Boutons d'action : gros et tactiles ===== */
+/* Humeur actuelle : le visage s'inverse (noir), le libellé est souligné */
+.mood-step.active .head { fill: var(--ink); }
+.mood-step.active .feat { stroke: var(--paper); }
+.mood-step.active .dot  { fill: var(--paper); }
+.mood-step.active span  { font-weight: bold; text-decoration: underline; text-decoration-thickness: 2px; }
+
+/* ===== Boutons d'action : gros, tactiles, bords déchirés ===== */
 .actions {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -95,22 +179,27 @@ body {
 }
 
 .btn {
-  min-height: 56px;        /* > 48px : confortable au doigt */
-  font-size: 1rem;
-  font-weight: bold;
-  background: var(--paper);
-  color: var(--ink);
-  border: var(--line) solid var(--ink);
-  border-radius: var(--radius);
+  min-height: 58px;        /* > 48px : confortable au doigt */
+  font: inherit;           /* sinon les boutons n'héritent pas de la police */
+  font-size: 1.3rem;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: var(--paper);
+  border: none;
+  clip-path: var(--torn-btn);
   cursor: pointer;
 }
 
-.btn:active {
-  background: var(--ink);
-  color: var(--paper);
-}
+.btn:active { transform: scale(0.96); }   /* petit "enfoncement" au clic */
 
 .btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* ===== Crédit ===== */
+.credit {
+  text-align: center;
+  font-size: 0.85rem;
+  opacity: 0.6;
 }
