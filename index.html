@@ -60,6 +60,8 @@
           <path d="M42,86 Q44,76 54,71"/>
           <path d="M39,106 L39,142 M39,152 L39,160"/>
           <path class="medium" d="M181,192 L181,212 Q181,226 170,232"/>
+          <!-- Éveillé : fissure sur le verre (en bas à gauche) -->
+          <path class="medium awakened-only" d="M31,192 L46,202 L41,214 L58,224 L53,240 M46,202 L62,196 M41,214 L33,222"/>
           <!-- Particules noires au-dessus du cerveau (ce qu'il a "expiré") -->
           <circle class="fill-ink no-stroke" cx="88"  cy="110" r="2"/>
           <circle class="fill-ink no-stroke" cx="104" cy="103" r="2.8"/>
@@ -89,6 +91,12 @@
                 M122,166 q-8,-8 0,-14 q10,-4 14,6 q2,8 10,6
                 M134,186 q6,-10 16,-4
                 M146,142 q10,-2 12,8 q0,8 8,10"/>
+              <!-- Éveillé : un œil s'ouvre sur le cerveau (il cligne de temps en temps) -->
+              <g class="awakened-only brain-eye">
+                <path class="fill-paper thin" d="M78,160 Q110,130 142,160 Q110,190 78,160 Z"/>
+                <circle class="fill-ink no-stroke" cx="110" cy="160" r="11"/>
+                <circle class="fill-paper no-stroke" cx="114" cy="156" r="3"/>
+              </g>
             </g>
           </g>
         </g>
@@ -197,10 +205,11 @@
       <span data-i18n="cooldownUnit">min</span>
     </p>
 
-    <!-- Outil de test : visible seulement en mode ?debug -->
-    <button class="btn-link debug-only" id="btn-next-day" data-i18n="debugNextDay" hidden>
-      Jour suivant (test)
-    </button>
+    <!-- Outils de test : visibles seulement en mode ?debug -->
+    <div class="debug-tools debug-only" hidden>
+      <button class="btn-link" id="btn-next-day" data-i18n="debugNextDay">Jour suivant (test)</button>
+      <button class="btn-link" id="btn-awaken" data-i18n="debugAwaken">Éveiller (test)</button>
+    </div>
 
     <p class="credit" data-i18n="credit">D'après Brain in a Jar de TechDweeb</p>
 
@@ -314,6 +323,53 @@
       <!-- autofocus : à l'ouverture, le focus va sur "Lancer" et pas sur le bouton "?" -->
       <button class="btn" id="btn-morning-roll" data-i18n="rollMood" autofocus>Lancer les dés pour tester l'humeur</button>
       <button class="btn" id="btn-morning-continue" data-i18n="continue" hidden>Continuer</button>
+    </div>
+  </dialog>
+
+  <!-- Fin de partie : le rapport de spécimen -->
+  <dialog class="dice-screen" id="gameover-screen">
+    <header class="dice-header">
+      <h2 class="tag dice-title" data-i18n="reportTitle">Rapport de spécimen</h2>
+      <p class="report-subtitle" data-i18n="reportSubtitle">Programme de préservation neuronale</p>
+    </header>
+
+    <!-- Le formulaire (le JS ne remplit que le nom, les jours et choisit le rang) -->
+    <div class="report">
+      <div class="report-field">
+        <span class="report-label" data-i18n="reportSpecimen">Spécimen</span>
+        <span class="report-value" id="report-name">Brainy</span>
+      </div>
+      <label class="report-field">
+        <span class="report-label" data-i18n="reportCaretaker">Soigneur</span>
+        <input class="report-input" id="report-caretaker" type="text" maxlength="24"
+               autocomplete="off" placeholder="Ton nom (facultatif)">
+      </label>
+      <div class="report-field">
+        <span class="report-label" data-i18n="reportDays">Jours survécus</span>
+        <span class="report-value report-days" id="report-days">0</span>
+      </div>
+      <div class="report-field">
+        <span class="report-label" data-i18n="reportRank">Performance</span>
+        <span class="report-value">
+          <span data-rank="poor"        data-i18n="rankPoor" hidden>Médiocre</span>
+          <span data-rank="adequate"    data-i18n="rankAdequate" hidden>Correct</span>
+          <span data-rank="impressive"  data-i18n="rankImpressive" hidden>Impressionnant</span>
+          <span data-rank="exceptional" data-i18n="rankExceptional" hidden>Exceptionnel</span>
+          <span data-rank="unsettling"  data-i18n="rankUnsettling" hidden>Inquiétant</span>
+        </span>
+      </div>
+      <p class="report-goodbye" data-i18n="reportGoodbye">Dis au revoir.</p>
+    </div>
+
+    <!-- Nouvelle partie : nom du nouveau cerveau -->
+    <div class="dice-actions">
+      <label class="new-name">
+        <span data-i18n="newBrainName">Nom du nouveau cerveau</span>
+        <input class="report-input" id="new-brain-name" type="text" maxlength="20"
+               autocomplete="off" placeholder="Brainy">
+      </label>
+      <!-- autofocus ici : évite d'ouvrir le clavier du téléphone sur un champ texte -->
+      <button class="btn" id="btn-new-game" data-i18n="newGame" autofocus>Nouvelle partie</button>
     </div>
   </dialog>
 

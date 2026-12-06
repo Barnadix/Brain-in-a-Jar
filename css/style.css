@@ -120,9 +120,38 @@ body {
   100% { transform: translateY(-24px); opacity: 0; }
 }
 
+/* ===== Éveillé : œil sur le cerveau, bocal fissuré, cerveau qui tremble ===== */
+/* Les éléments "awakened-only" n'existent visuellement que si la zone a la classe "awakened" */
+.jar-zone:not(.awakened) .awakened-only { display: none; }
+
+.jar-zone.awakened .brain {
+  animation: tremble 0.25s linear infinite;
+}
+
+@keyframes tremble {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-1px, 0.5px); }
+  50%  { transform: translate(1px, -0.5px); }
+  75%  { transform: translate(-0.5px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* L'œil cligne : il se referme très vite une fois toutes les 5 s */
+.brain-eye {
+  transform-box: fill-box;      /* l'origine se calcule sur l'œil lui-même... */
+  transform-origin: center;     /* ...et on le "ferme" depuis son centre */
+  animation: blink 5s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95%           { transform: scaleY(0.1); }
+}
+
 /* Accessibilité : pas d'animation si l'utilisateur l'a désactivée dans son système */
 @media (prefers-reduced-motion: reduce) {
-  .brain, .bubble { animation: none; }
+  .brain, .bubble, .brain-eye,
+  .jar-zone.awakened .brain { animation: none; }
 }
 
 /* ===== Besoins du jour (jetons) ===== */
@@ -507,11 +536,68 @@ body {
   opacity: 0.7;
 }
 
-/* Bouton de test (mode ?debug) */
-.debug-only {
-  align-self: center;
-  font-size: 1rem;
+/* Boutons de test (mode ?debug) */
+.debug-tools {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
   opacity: 0.7;
+}
+.debug-tools .btn-link { font-size: 1rem; }
+
+/* ===== Rapport de spécimen (fin de partie) ===== */
+.report-subtitle { font-size: 1.1rem; }
+
+.report {
+  width: 100%;
+  max-width: 300px;
+  border: 4px solid var(--ink);
+  border-radius: 6px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Un champ = une valeur posée sur une ligne, avec son libellé dessous (comme un formulaire papier) */
+.report-field {
+  display: flex;
+  flex-direction: column-reverse;   /* le libellé (1er dans le HTML) passe sous la valeur */
+}
+
+.report-label {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  border-top: var(--line) solid var(--ink);   /* la "ligne du formulaire" sous la valeur */
+  padding-top: 2px;
+}
+
+.report-value { font-size: 1.5rem; }
+.report-days  { font-size: 2rem; }
+
+.report-input {
+  font: inherit;
+  font-size: 1.3rem;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  padding: 2px 0;
+}
+
+.report-goodbye {
+  text-align: center;
+  font-size: 1.3rem;
+}
+
+/* Champ du nouveau nom : souligné pour qu'on voie où écrire */
+.new-name .report-input { border-bottom: var(--line) solid var(--ink); }
+
+.new-name {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 1rem;
 }
 
 /* ===== Crédit ===== */

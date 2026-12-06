@@ -1,10 +1,11 @@
 // ui.js — L'affichage (la "vue de supervision") : lit l'état, met à jour le HTML.
 // Ne modifie jamais l'état : il se contente de l'afficher.
-import { canAttempt, getCooldownLeft, getCurrentMeal, hasLove } from './pet.js';
+import { canAttempt, getCooldownLeft, getCurrentMeal, hasLove, getRank } from './pet.js';
 
 // On récupère une seule fois les éléments du HTML dont on a besoin
 const el = {
   // Écran principal
+  jarZone: document.querySelector('#jar-zone'),
   name: document.querySelector('#pet-name'),
   day: document.querySelector('#day-count'),
   moodSteps: document.querySelectorAll('.mood-step'),
@@ -50,6 +51,13 @@ const el = {
   morningRollBtn: document.querySelector('#btn-morning-roll'),
   morningContinueBtn: document.querySelector('#btn-morning-continue'),
 
+  // Fin de partie
+  gameoverScreen: document.querySelector('#gameover-screen'),
+  reportName: document.querySelector('#report-name'),
+  reportDays: document.querySelector('#report-days'),
+  ranks: document.querySelectorAll('[data-rank]'),
+  newBrainName: document.querySelector('#new-brain-name'),
+
   // Outils de test
   debugOnly: document.querySelectorAll('.debug-only'),
 };
@@ -63,6 +71,9 @@ export function showDebugTools() {
 export function render(pet, now) {
   el.name.textContent = pet.name;
   el.day.textContent = pet.day;
+
+  // Éveillé : le CSS affiche l'œil, la fissure et fait trembler le cerveau
+  el.jarZone.classList.toggle('awakened', pet.mood === 'awakened');
 
   // Jauge : active le visage dont le data-mood correspond à l'humeur actuelle
   el.moodSteps.forEach((step) => {
@@ -224,4 +235,27 @@ export function toggleMorningHelp() {
 
 export function closeMorningScreen() {
   el.morningScreen.close();
+}
+
+// ===== Fin de partie =====
+
+// Ouvre le rapport de spécimen. Score = nombre de jours survécus (= dernier jour vécu).
+export function openGameOverScreen(pet) {
+  el.reportName.textContent = pet.name;
+  el.reportDays.textContent = pet.day;
+  const rank = getRank(pet.day);
+  el.ranks.forEach((span) => {
+    span.hidden = span.dataset.rank !== rank;
+  });
+  el.newBrainName.value = '';      // le nom du soigneur, lui, est gardé d'une partie à l'autre
+  el.gameoverScreen.showModal();
+}
+
+// Nom choisi pour le nouveau cerveau (vide → null, main.js mettra le nom par défaut)
+export function getNewBrainName() {
+  return el.newBrainName.value.trim() || null;
+}
+
+export function closeGameOverScreen() {
+  el.gameoverScreen.close();
 }

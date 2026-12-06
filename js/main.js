@@ -8,6 +8,7 @@ import {
 import {
   render, openDiceScreen, closeDiceScreen, renderDice,
   openMorningScreen, renderMorningResult, closeMorningScreen, toggleMorningHelp, showDebugTools,
+  openGameOverScreen, getNewBrainName, closeGameOverScreen,
 } from './ui.js';
 import { rollDice, findTwoPairs } from './dice.js';
 
@@ -18,7 +19,8 @@ if (DEBUG) {
   showDebugTools();
 }
 
-const pet = createPet('Brainy');
+const DEFAULT_NAME = 'Brainy';
+const pet = createPet(DEFAULT_NAME);
 
 // Raccourci : on redessine toujours avec l'heure actuelle
 function refresh() {
@@ -79,6 +81,23 @@ function rollMorning() {
   refresh();
 }
 
+// Après le test du matin : si le cerveau est mort, on passe au rapport de spécimen
+function continueAfterMorning() {
+  closeMorningScreen();
+  if (!pet.alive) openGameOverScreen(pet);
+}
+
+// ===== Fin de partie =====
+
+// Nouvelle partie : on remplace le contenu de "pet" par un cerveau tout neuf.
+// (Object.assign garde le même objet : window.pet et les autres références restent valides.)
+function newGame() {
+  Object.assign(pet, createPet(getNewBrainName() || DEFAULT_NAME));
+  currentActivity = null;
+  closeGameOverScreen();
+  refresh();
+}
+
 // ===== Branchements des boutons =====
 document.querySelector('#btn-feed').addEventListener('click', () => startAttempt('feed'));
 document.querySelector('#btn-play').addEventListener('click', () => startAttempt('play'));
@@ -88,15 +107,26 @@ document.querySelector('#btn-reroll').addEventListener('click', roll);
 document.querySelector('#btn-back').addEventListener('click', closeDiceScreen);
 
 document.querySelector('#btn-morning-roll').addEventListener('click', rollMorning);
-document.querySelector('#btn-morning-continue').addEventListener('click', closeMorningScreen);
+document.querySelector('#btn-morning-continue').addEventListener('click', continueAfterMorning);
+document.querySelector('#btn-new-game').addEventListener('click', newGame);
 document.querySelector('#btn-morning-help').addEventListener('click', toggleMorningHelp);
 document.querySelector('#btn-next-day').addEventListener('click', startMorning);
+// Test : passe directement en Éveillé (pour voir l'œil, la fissure, puis tester la mort)
+document.querySelector('#btn-awaken').addEventListener('click', () => {
+  if (pet.alive) { pet.mood = 'awakened'; refresh(); }
+});
 
 // Le contrôle du matin est obligatoire : si l'écran se ferme (Échap, bouton retour Android)
 // avant le lancer, on le rouvre aussitôt. (Bloquer Échap ne marche qu'une fois dans Chrome.)
 const morningScreen = document.querySelector('#morning-screen');
 morningScreen.addEventListener('close', () => {
   if (!morningRolled) morningScreen.showModal();
+});
+
+// Même principe pour le rapport : on ne peut le quitter qu'en lançant une nouvelle partie
+const gameoverScreen = document.querySelector('#gameover-screen');
+gameoverScreen.addEventListener('close', () => {
+  if (!pet.alive) gameoverScreen.showModal();
 });
 
 // Premier affichage, puis rafraîchissement régulier (compte à rebours, changement de créneau)

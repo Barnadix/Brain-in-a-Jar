@@ -142,6 +142,18 @@ export function startNewDay(pet) {
   };
 }
 
+// ===== Fin de partie =====
+
+// Rang du rapport de spécimen selon les jours survécus.
+// (Les règles se chevauchent à 20 jours : on le compte dans "impressive".)
+export function getRank(days) {
+  if (days < 6) return 'poor';
+  if (days <= 10) return 'adequate';
+  if (days <= 20) return 'impressive';
+  if (days <= 30) return 'exceptional';
+  return 'unsettling';
+}
+
 // Amour : calculé (jamais stocké). Journée parfaite = 3 repas + 2 jeux + plus de brouillard.
 export function hasLove(pet) {
   const t = pet.today;
