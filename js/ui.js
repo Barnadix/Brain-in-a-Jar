@@ -20,6 +20,9 @@ const el = {
   },
   cooldown: document.querySelector('#cooldown'),
   cooldownMin: document.querySelector('#cooldown-min'),
+  actions: document.querySelector('#actions'),
+  catchUpBar: document.querySelector('#catch-up-bar'),
+  catchUpLeft: document.querySelector('#catch-up-left'),
 
   // Écran de dés
   diceScreen: document.querySelector('#dice-screen'),
@@ -44,6 +47,11 @@ const el = {
   recapCare: document.querySelector('#recap-care'),
   recapCareDetail: document.querySelector('#recap-care-detail'),
   recapFog: document.querySelector('#recap-fog'),
+  recapNeglected: document.querySelector('#recap-neglected'),
+  absenceDays: document.querySelector('#absence-days'),
+  catchUp: document.querySelector('#catch-up'),
+  catchUpNumber: document.querySelector('#catch-up-number'),
+  catchUpCount: document.querySelector('#catch-up-count'),
   morningDice: document.querySelector('#morning-dice'),
   naturals: document.querySelectorAll('[data-natural]'),
   morningEquation: document.querySelector('#morning-equation'),
@@ -60,11 +68,17 @@ const el = {
 
   // Outils de test
   debugOnly: document.querySelectorAll('.debug-only'),
+  debugClock: document.querySelector('#debug-clock'),
 };
 
 // Affiche les outils de test (mode ?debug)
 export function showDebugTools() {
   el.debugOnly.forEach((tool) => { tool.hidden = false; });
+}
+
+// Mode ?debug : affiche l'heure du jeu (utile quand on "voyage dans le temps")
+export function renderDebugClock(now) {
+  el.debugClock.textContent = now.toLocaleString();
 }
 
 // ===== Écran principal =====
@@ -105,6 +119,24 @@ export function render(pet, now) {
   const left = getCooldownLeft(pet, now);
   el.cooldown.hidden = left === 0;
   el.cooldownMin.textContent = Math.ceil(left / 60000);
+}
+
+// Tests du matin encore à passer (mode Einstein) : la barre "test suivant" remplace les actions.
+// testsLeft = 0 → affichage normal.
+export function renderCatchUp(testsLeft) {
+  el.catchUpBar.hidden = testsLeft === 0;
+  el.actions.hidden = testsLeft > 0;
+  el.catchUpLeft.textContent = testsLeft;
+}
+
+// L'humeur vient de changer : on fait "sauter" le visage actif de la jauge.
+// (On retire la classe et on force le navigateur à recalculer, pour pouvoir rejouer l'animation.)
+export function flashMoodGauge() {
+  el.moodSteps.forEach((step) => step.classList.remove('changed'));
+  const active = document.querySelector('.mood-step.active');
+  if (!active) return;
+  void active.offsetWidth;
+  active.classList.add('changed');
 }
 
 // ===== Écran de dés =====
@@ -169,8 +201,16 @@ export function renderDice(dice, pairs, canReroll) {
 // ===== Écran du matin =====
 
 // Ouvre l'écran avec le bilan d'hier (care = résultat de getCare, fog = brouillard restant)
-export function openMorningScreen(newDay, care, fog) {
+// info = { neglected, absenceDays, testNumber, testCount }
+//   neglected : jour où le joueur était absent (soins comptés à 0) → message rouge
+//   testNumber / testCount : position dans la file (mode Einstein : plusieurs tests à rattraper)
+export function openMorningScreen(newDay, care, fog, info) {
   el.morningDay.textContent = newDay;
+  el.recapNeglected.hidden = !info.neglected;
+  el.absenceDays.textContent = info.absenceDays;
+  el.catchUp.hidden = info.testCount < 2;
+  el.catchUpNumber.textContent = info.testNumber;
+  el.catchUpCount.textContent = info.testCount;
   el.rules.forEach((li) => li.classList.remove('active'));
   // Rappel du calcul caché à chaque nouveau matin (celui qui en a besoin l'ouvre avec "?")
   el.morningFormula.hidden = true;

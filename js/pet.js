@@ -1,5 +1,6 @@
 // pet.js — L'état de l'animal (les "variables process") et les règles du jeu.
 // Aucun accès à l'écran ici : ce fichier ne connaît pas le HTML.
+import { getGameDate } from './time.js';
 // Les règles qui dépendent de l'heure reçoivent "now" en paramètre : on peut ainsi les tester
 // avec une fausse heure (comme on simule une entrée).
 
@@ -19,13 +20,26 @@ export const settings = {
   cooldownMs: 60 * 60 * 1000,   // 1 heure entre deux tentatives
 };
 
+// Modes de difficulté : ce qui se passe quand le joueur revient après plusieurs jours d'absence.
+// (Le choix du mode par le joueur viendra avec le menu ; pour l'instant tout le monde est en 'normal'.)
+//   catchUp : true  → un test du matin par jour manqué (sinon un seul test)
+//   pause   : true  → le temps s'arrête pendant l'absence (le test utilise les vrais soins)
+export const MODES = {
+  goldfish: { catchUp: false, pause: true },    // Cerveau de poisson rouge (facile)
+  normal:   { catchUp: false, pause: false },   // Normal
+  einstein: { catchUp: true,  pause: false },   // Cerveau d'Einstein (hardcore)
+};
+
 // Crée un nouveau cerveau, état de départ de la partie
-export function createPet(name) {
+export function createPet(name, now, mode = 'normal') {
   return {
     name: name,
+    mode: mode,
     day: 1,
     mood: 'content',        // on démarre sur Content
     alive: true,
+    gameDate: getGameDate(now),   // date de jeu du jour en cours ('AAAA-MM-JJ', change à 4 h 22)
+    lastSeenAt: now.getTime(),    // dernier moment vu par le jeu (anti-recul de l'horloge)
     lastAttemptAt: null,    // heure (en ms) de la dernière tentative (règle des 1 h)
     today: {
       meals: { breakfast: false, lunch: false, dinner: false },
@@ -92,6 +106,26 @@ export function getCare(pet) {
   const meals = Object.values(pet.today.meals).filter(Boolean).length;
   const love = hasLove(pet) ? 1 : 0;
   return { meals, play: pet.today.play, love, total: meals + pet.today.play + love };
+}
+
+// Soins d'un jour où le joueur était absent : rien n'a été fait
+export const NO_CARE = { meals: 0, play: 0, love: 0, total: 0 };
+
+// Liste des tests du matin à passer quand "daysPassed" jours de jeu se sont écoulés.
+// Chaque test : { neglected } — true = jour sans soins (joueur absent), soins comptés à 0.
+// Règle commune à tous les modes : 1 test survécu = 1 jour (pas de score gratuit en étant absent).
+export function getMorningTests(pet, daysPassed) {
+  if (daysPassed < 1) return [];
+  // Une seule nuit : test normal avec les vrais soins de la veille, quel que soit le mode
+  if (daysPassed === 1) return [{ neglected: false }];
+
+  const mode = MODES[pet.mode] || MODES.normal;
+  if (mode.pause) return [{ neglected: false }];          // poisson rouge : le temps était en pause
+  if (!mode.catchUp) return [{ neglected: true }];        // normal : un seul test, journée sans soins
+  // Einstein : un test sans soins par jour écoulé (même le premier : l'absence se paie)
+  const tests = [];
+  for (let i = 0; i < daysPassed; i++) tests.push({ neglected: true });
+  return tests;
 }
 
 // Résultat du jet du matin (2 dés) → de combien l'humeur doit bouger.

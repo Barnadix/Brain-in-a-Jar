@@ -2,6 +2,7 @@
 :root {
   --ink: #111;          /* traits et textes (noir du playmat) */
   --paper: #fafafa;     /* fond (blanc cassé) */
+  --alert: #c62828;     /* seule couleur du jeu : les alertes (absence) */
   --line: 3px;          /* épaisseur des traits */
   --font: 'Patrick Hand', system-ui, sans-serif;
 
@@ -256,6 +257,20 @@ body {
 .mood-step.active .feat { stroke: var(--paper); }
 .mood-step.active .dot  { fill: var(--paper); }
 .mood-step.active span  { font-weight: bold; text-decoration: underline; text-decoration-thickness: 2px; }
+
+/* L'humeur vient de changer : le visage actif "saute" pour attirer l'œil */
+.mood-step.changed svg { animation: mood-pop 0.5s ease-out 3; }
+@keyframes mood-pop {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mood-step.changed svg { animation: none; }
+}
+
+/* Barre "tests à rattraper" (mode Einstein) : remplace les actions entre deux tests */
+.catch-up-bar { display: flex; flex-direction: column; gap: 6px; }
+.catch-up-bar .alert { margin: 0; text-align: center; font-size: 1.15rem; }
 
 /* ===== Boutons d'action : gros, tactiles, bords déchirés ===== */
 .actions {
@@ -539,10 +554,16 @@ body {
 /* Boutons de test (mode ?debug) */
 .debug-tools {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
+  gap: 4px 12px;
   opacity: 0.7;
 }
+.debug-clock { width: 100%; margin: 0; text-align: center; }
+/* Messages d'absence sur l'écran du matin (le rouge = "tu as oublié ton cerveau") */
+.alert,
+.catch-up { margin: 0; text-align: center; }
+.alert { color: var(--alert); font-weight: bold; }
 .debug-tools .btn-link { font-size: 1rem; }
 
 /* ===== Rapport de spécimen (fin de partie) ===== */

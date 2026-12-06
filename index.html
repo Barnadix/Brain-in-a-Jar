@@ -191,8 +191,19 @@
       </ol>
     </section>
 
+    <!-- Tests du matin à rattraper (mode Einstein) : remplace les actions entre deux tests -->
+    <div class="catch-up-bar" id="catch-up-bar" hidden>
+      <p class="alert">
+        <span data-i18n="modeEinstein">Mode Einstein :</span>
+        <span data-i18n="catchUpLeftBefore">encore</span>
+        <span id="catch-up-left">2</span>
+        <span data-i18n="catchUpLeftAfter">test(s) à rattraper</span>
+      </p>
+      <button class="btn" id="btn-next-test" data-i18n="nextTest">Passer le test suivant</button>
+    </div>
+
     <!-- Les 3 actions du joueur -->
-    <nav class="actions">
+    <nav class="actions" id="actions">
       <button class="btn" id="btn-feed" data-i18n="feed">Nourrir</button>
       <button class="btn" id="btn-play" data-i18n="play">Jouer</button>
       <button class="btn" id="btn-fog"  data-i18n="fog">Brouillard</button>
@@ -207,7 +218,11 @@
 
     <!-- Outils de test : visibles seulement en mode ?debug -->
     <div class="debug-tools debug-only" hidden>
-      <button class="btn-link" id="btn-next-day" data-i18n="debugNextDay">Jour suivant (test)</button>
+      <p class="debug-clock">🕓 <span id="debug-clock">--</span></p>
+      <button class="btn-link" id="btn-plus-1h" data-i18n="debugPlus1h">+1 h</button>
+      <button class="btn-link" id="btn-plus-1d" data-i18n="debugPlus1d">+1 jour</button>
+      <button class="btn-link" id="btn-plus-3d" data-i18n="debugPlus3d">+3 jours</button>
+      <button class="btn-link" id="btn-minus-2h" data-i18n="debugMinus2h">−2 h (horloge qui recule)</button>
       <button class="btn-link" id="btn-awaken" data-i18n="debugAwaken">Éveiller (test)</button>
     </div>
 
@@ -264,6 +279,17 @@
     <!-- Bilan de la veille : le JS ne remplit que les nombres -->
     <div class="recap-block">
     <p class="recap-title" data-i18n="morningSubtitle">Le bilan d'hier</p>
+    <p class="alert" id="recap-neglected" hidden>
+      <span data-i18n="absenceBefore">Personne n'est venu depuis</span>
+      <span id="absence-days">2</span>
+      <span data-i18n="absenceAfter">jours : aucun soin !</span>
+    </p>
+    <p class="catch-up" id="catch-up" hidden>
+      <span data-i18n="modeEinstein">Mode Einstein :</span>
+      <span data-i18n="catchUpTest">test</span>
+      <span id="catch-up-number">1</span>/<span id="catch-up-count">3</span>
+      <span data-i18n="catchUpAfter">à rattraper</span>
+    </p>
     <ul class="recap">
       <li><span data-i18n="needFood">Repas</span> <span id="recap-meals">0</span></li>
       <li><span data-i18n="needPlay">Jeu</span> <span id="recap-play">0</span></li>
