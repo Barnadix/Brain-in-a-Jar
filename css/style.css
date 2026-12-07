@@ -681,6 +681,62 @@ body {
 .menu-note { font-size: 0.95rem; opacity: 0.7; }
 .btn:disabled { opacity: 0.35; cursor: default; }
 
+/* ===== Archives ===== */
+.archives-record { margin: 0; font-size: 1.2rem; }
+#archives-list li { display: flex; flex-direction: column; }   /* fiches toutes de la même largeur */
+
+/* Fiche d'archive : grille 2 colonnes
+   nom          | jours
+   mode · date  | Score : …
+   (abandonné, sur toute la largeur) */
+.archive-entry {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 12px;
+}
+/* Jours : dans une étiquette noire aux bords déchirés, comme les boutons */
+.archive-days-box {
+  justify-self: end;
+  padding: 2px 12px;
+  font-size: 1.2rem;
+  white-space: nowrap;
+  background: var(--ink);
+  color: var(--paper);
+  clip-path: var(--torn-tag);
+}
+.archive-score    { justify-self: end; align-self: end; font-size: 0.95rem; white-space: nowrap; }
+
+/* Le tampon : grand, de travers, très pâle, derrière le texte */
+.archive-entry { position: relative; overflow: hidden; }
+.archive-entry > :not(.archive-stamp) { position: relative; z-index: 1; }   /* le texte passe devant */
+.archive-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  padding: 0 10px;
+  border: 3px double currentColor;
+  border-radius: 6px;
+  font-size: 2rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.15;
+  pointer-events: none;     /* le tampon ne gêne pas le clic sur la fiche */
+}
+.stamp-abandoned { color: var(--alert); opacity: 0.3; }   /* abandonner un cerveau : la honte, en rouge */
+
+/* Menu : le lien d'aide calé en bas à gauche de l'écran */
+.menu-footer {
+  margin-top: auto;         /* pousse le pied de page tout en bas */
+  align-self: flex-start;   /* … et à gauche */
+}
+.menu-footer .btn-link { font-size: 1rem; padding: 4px 0; }
+.archive-abandoned { font-style: italic; }
+.report-abandoned { margin: 0; text-align: center; font-weight: bold; text-transform: uppercase; }
+.report-input:read-only { border-color: transparent; }
+
 /* ===== Création : choix du mode ===== */
 .mode-choice {
   width: 100%;

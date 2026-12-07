@@ -13,6 +13,7 @@ import {
   renderMenu, openMenu, closeMenu,
   openCreateScreen, getCreateChoice, closeCreateScreen,
   openAbandonScreen, closeAbandonScreen, openStoryScreen, closeStoryScreen,
+  renderArchives, openArchives, closeArchives, openArchivedReport,
 } from './ui.js';
 import { rollDice, findTwoPairs } from './dice.js';
 import { clock, getGameNow, getGameDate, daysBetween } from './time.js';
@@ -168,7 +169,7 @@ function continueAfterMorning() {
   closeMorningScreen();
   refresh();
   if (!pet.alive) {
-    openGameOverScreen(pet);
+    openReport();
     return;
   }
   if (pet.mood !== morning.moodBefore) flashMoodGauge();
@@ -190,7 +191,7 @@ function selectBrain(id) {
   refresh();
   if (!pet) return;
   // Ce cerveau a peut-être besoin de toi : rapport, test en attente, ou nouveau jour
-  if (!pet.alive) openGameOverScreen(pet);
+  if (!pet.alive) openReport();
   else if (testsLeft() > 0) openNextTest();
   else checkTime();
 }
@@ -269,11 +270,42 @@ function confirmCreate() {
 
 // ===== Fin de partie =====
 
+// Rapport du cerveau affiché qui vient de mourir (soigneur mémorisé pré-rempli)
+function openReport() {
+  openGameOverScreen(pet, game.player.caretaker);
+}
+
 // "Dis au revoir" : la fiche du mort part dans l'historique, la place est libérée → menu
 function goodbye() {
   retireBrain(pet, false);
   closeGameOverScreen();
   showMenu();
+}
+
+// ===== Les archives du Programme =====
+
+// Le cerveau qui a vécu le plus longtemps (à égalité : le premier arrivé garde le record)
+function findRecord(history) {
+  let record = null;
+  for (const entry of history) {
+    if (!record || entry.days > record.days) record = entry;
+  }
+  return record;
+}
+
+function showArchives() {
+  // [...history] = une copie : on trie la copie, pas l'ordre d'origine de la sauvegarde
+  const entries = [...game.history].sort((a, b) => b.diedAt - a.diedAt);   // plus récents en haut
+  renderArchives(entries, findRecord(game.history));
+  openArchives();
+}
+
+// Toucher une fiche → son rapport, en lecture seule
+function onArchivesClick(event) {
+  const button = event.target.closest('.archive-entry');
+  if (!button) return;
+  const entry = game.history.find((e) => e.id === button.dataset.id);
+  if (entry) openArchivedReport(entry);
 }
 
 // ===== Histoire et règles =====
@@ -320,6 +352,10 @@ on('#btn-create-confirm', confirmCreate);
 on('#btn-create-cancel', closeCreateScreen);
 on('#btn-abandon-confirm', confirmAbandon);
 on('#btn-abandon-cancel', closeAbandonScreen);
+on('#btn-archives', showArchives);
+on('#archives-list', onArchivesClick);
+on('#btn-archives-back', closeArchives);
+on('#btn-report-back', closeGameOverScreen);
 on('#btn-story', openStoryScreen);
 on('#btn-story-close', closeStoryScreen);
 document.querySelector('#story-screen').addEventListener('close', onStoryClosed);
@@ -338,6 +374,12 @@ on('#btn-minus-2h', () => travel(-2 * HOUR));
 // Test : passe directement en Éveillé (pour voir l'œil, la fissure, puis tester la mort)
 on('#btn-awaken', () => {
   if (pet && pet.alive) { pet.mood = 'awakened'; refresh(); }
+});
+// Test : vide les archives (volontairement absent de la version officielle)
+on('#btn-clear-archives', () => {
+  game.history = [];
+  save();
+  showArchives();
 });
 // Test : efface la sauvegarde et recharge (= retour au tout premier lancement)
 on('#btn-clear-save', () => {
@@ -368,7 +410,7 @@ function tick() {
 tick();   // un nouveau jour depuis la dernière visite ? → le test du matin s'ouvre
 if (!game.player.storySeen) openStoryScreen();          // tout premier lancement : l'histoire
 else if (!pet) showMenu();                              // aucun cerveau affiché : le menu
-else if (!pet.alive) openGameOverScreen(pet);           // jeu fermé sur le rapport de mort
+else if (!pet.alive) openReport();           // jeu fermé sur le rapport de mort
 else if (testsLeft() > 0 && !document.querySelector('dialog[open]')) openNextTest();  // test en attente
 
 setInterval(tick, DEBUG ? 1000 : 30 * 1000);

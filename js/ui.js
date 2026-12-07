@@ -66,6 +66,21 @@ const el = {
   ranks: document.querySelectorAll('[data-rank]'),
   reportCaretaker: document.querySelector('#report-caretaker'),
   reportModes: document.querySelectorAll('#gameover-screen [data-mode-label]'),
+  reportCaretakerField: document.querySelector('#report-caretaker-field'),
+  reportDateField: document.querySelector('#report-date-field'),
+  reportDate: document.querySelector('#report-date'),
+  reportAbandoned: document.querySelector('#report-abandoned'),
+  goodbyeBtn: document.querySelector('#btn-goodbye'),
+  reportBackBtn: document.querySelector('#btn-report-back'),
+
+  // Archives
+  archivesScreen: document.querySelector('#archives-screen'),
+  archivesList: document.querySelector('#archives-list'),
+  archiveTemplate: document.querySelector('#archive-entry-template'),
+  archivesEmpty: document.querySelector('#archives-empty'),
+  archivesRecord: document.querySelector('#archives-record'),
+  recordName: document.querySelector('#record-name'),
+  recordDays: document.querySelector('#record-days'),
 
   // Menu
   menuScreen: document.querySelector('#menu-screen'),
@@ -297,16 +312,78 @@ export function closeMorningScreen() {
 
 // ===== Fin de partie =====
 
-// Ouvre le rapport de spécimen. Score = nombre de jours survécus (= dernier jour vécu).
-export function openGameOverScreen(pet) {
-  el.reportName.textContent = pet.name;
-  el.reportDays.textContent = pet.day;
-  const rank = getRank(pet.day);
+// Remplit le rapport. archived = false : mort qui vient d'arriver (soigneur modifiable,
+// bouton "Dis au revoir") ; true : fiche des archives en lecture seule (bouton "Retour").
+function fillReport({ name, days, mode }, archived) {
+  el.reportName.textContent = name;
+  el.reportDays.textContent = days;
+  const rank = getRank(days);
   el.ranks.forEach((span) => {
     span.hidden = span.dataset.rank !== rank;
   });
-  showOnly(el.reportModes, 'modeLabel', pet.mode);
+  showOnly(el.reportModes, 'modeLabel', mode);
+  el.reportCaretakerField.hidden = archived;   // pas de soigneur sur les fiches d'archive
+  el.goodbyeBtn.hidden = archived;
+  el.reportBackBtn.hidden = !archived;
+}
+
+// Ouvre le rapport de spécimen. Score = nombre de jours survécus (= dernier jour vécu).
+// caretaker = soigneur mémorisé (pré-rempli, modifiable)
+export function openGameOverScreen(pet, caretaker) {
+  fillReport({ name: pet.name, days: pet.day, mode: pet.mode }, false);
+  el.reportCaretaker.value = caretaker;
+  el.reportDateField.hidden = true;
+  el.reportAbandoned.hidden = true;
   el.gameoverScreen.showModal();
+}
+
+// Rouvre le rapport d'un cerveau des archives (lecture seule)
+export function openArchivedReport(entry) {
+  fillReport(entry, true);
+  el.reportDateField.hidden = false;
+  el.reportDate.textContent = new Date(entry.diedAt).toLocaleDateString();
+  el.reportAbandoned.hidden = !entry.abandoned;
+  el.gameoverScreen.showModal();
+}
+
+// ===== Les archives du Programme =====
+
+// entries = fiches déjà triées ; record = la fiche qui a vécu le plus longtemps (ou null)
+export function renderArchives(entries, record) {
+  el.archivesList.innerHTML = '';
+  for (const entry of entries) {
+    const item = el.archiveTemplate.content.firstElementChild.cloneNode(true);
+    item.querySelector('.archive-entry').dataset.id = entry.id;
+    item.querySelector('.brain-card-name').textContent = entry.name;
+    item.querySelector('.archive-days').textContent = entry.days;
+    showPlural(item, entry.days);
+    showOnly(item.querySelectorAll('[data-entry-rank]'), 'entryRank', entry.rank);
+    showOnly(item.querySelectorAll('[data-mode-label]'), 'modeLabel', entry.mode);
+    // toLocaleDateString : la date s'écrit à la façon de la langue de l'appareil (06/12/2026…)
+    item.querySelector('.archive-date').textContent = new Date(entry.diedAt).toLocaleDateString();
+    showOnly(item.querySelectorAll('[data-stamp]'), 'stamp', entry.abandoned ? 'abandoned' : 'dead');
+    el.archivesList.appendChild(item);
+  }
+  el.archivesEmpty.hidden = entries.length > 0;
+  el.archivesRecord.hidden = !record;
+  if (record) {
+    el.recordName.textContent = record.name;
+    el.recordDays.textContent = record.days;
+    showPlural(el.archivesRecord, record.days);
+  }
+}
+
+export function openArchives() {
+  if (!el.archivesScreen.open) el.archivesScreen.showModal();
+}
+export function closeArchives() {
+  el.archivesScreen.close();
+}
+
+// Singulier ou pluriel : dans "container", affiche data-plural="one" (0 ou 1 en français)
+// ou data-plural="many". (Les règles de pluriel changent selon les langues : à revoir avec l'i18n.)
+function showPlural(container, count) {
+  showOnly(container.querySelectorAll('[data-plural]'), 'plural', count <= 1 ? 'one' : 'many');
 }
 
 // Petit outil : parmi des éléments, n'affiche que celui dont data-xxx vaut "value"

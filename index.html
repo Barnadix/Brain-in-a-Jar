@@ -368,7 +368,7 @@
         <span class="report-label" data-i18n="reportSpecimen">Spécimen</span>
         <span class="report-value" id="report-name">Brainy</span>
       </div>
-      <label class="report-field">
+      <label class="report-field" id="report-caretaker-field">
         <span class="report-label" data-i18n="reportCaretaker">Soigneur</span>
         <input class="report-input" id="report-caretaker" type="text" maxlength="24"
                autocomplete="off" placeholder="Ton nom (facultatif)">
@@ -387,6 +387,12 @@
           <span data-rank="unsettling"  data-i18n="rankUnsettling" hidden>Inquiétant</span>
         </span>
       </div>
+      <!-- Seulement dans les archives : date et mention « abandonné » -->
+      <div class="report-field" id="report-date-field" hidden>
+        <span class="report-label" data-i18n="reportDate">Archivé le</span>
+        <span class="report-value" id="report-date"></span>
+      </div>
+      <p class="report-abandoned" id="report-abandoned" data-i18n="reportAbandoned" hidden>Abandonné</p>
       <div class="report-field">
         <span class="report-label" data-i18n="reportMode">Mode</span>
         <span class="report-value">
@@ -401,6 +407,8 @@
     <div class="dice-actions">
       <!-- autofocus ici : évite d'ouvrir le clavier du téléphone sur un champ texte -->
       <button class="btn" id="btn-goodbye" data-i18n="goodbye" autofocus>Dis au revoir</button>
+      <!-- Rapport consulté depuis les archives (lecture seule) -->
+      <button class="btn" id="btn-report-back" data-i18n="back" hidden>Retour</button>
     </div>
   </dialog>
 
@@ -419,9 +427,14 @@
     <div class="dice-actions">
       <button class="btn" id="btn-create" data-i18n="newBrain">Nouveau cerveau</button>
       <p class="menu-note" id="menu-full" data-i18n="menuFull" hidden>3 cerveaux maximum : tes mains sont pleines.</p>
-      <button class="btn-link" id="btn-story" data-i18n="storyLink">Histoire et règles</button>
+      <button class="btn" id="btn-archives" data-i18n="archivesLink">Les archives du Programme</button>
       <button class="btn-link" id="btn-menu-close" data-i18n="close">Fermer</button>
     </div>
+
+    <!-- Pied de page : l'aide, discrète en bas à gauche (on n'y revient qu'en cas de besoin) -->
+    <footer class="menu-footer">
+      <button class="btn-link" id="btn-story" data-i18n="storyLink">Histoire et règles</button>
+    </footer>
   </dialog>
 
   <!-- Modèle d'une carte de cerveau (le JS le copie pour chaque cerveau) -->
@@ -445,6 +458,59 @@
         <span class="brain-card-alert" data-i18n="menuMorningAlert" hidden>Test du matin en attente !</span>
       </button>
       <button class="btn-link brain-abandon" data-i18n="abandon">Abandonner</button>
+    </li>
+  </template>
+
+  <!-- ===== Les archives du Programme : les cerveaux morts ou abandonnés ===== -->
+  <dialog class="dice-screen menu-screen" id="archives-screen">
+    <header class="dice-header">
+      <h2 class="tag dice-title" data-i18n="archivesTitle">Les archives du Programme</h2>
+      <p class="archives-record" id="archives-record" hidden>
+        <span data-i18n="recordBefore">Record :</span>
+        <strong id="record-name">Igor</strong>,
+        <span id="record-days">23</span> <span data-plural="one" data-i18n="dayUnit">jour</span><span data-plural="many" data-i18n="daysUnit">jours</span>
+      </p>
+    </header>
+
+    <ul class="brain-list" id="archives-list"></ul>
+    <p class="menu-empty" id="archives-empty" data-i18n="archivesEmpty" hidden>
+      Aucun spécimen archivé. Pour l'instant.
+    </p>
+
+    <div class="dice-actions">
+      <button class="btn-link debug-only" id="btn-clear-archives" data-i18n="debugClearArchives" hidden>Vider les archives (test)</button>
+      <button class="btn" id="btn-archives-back" data-i18n="back">Retour</button>
+    </div>
+  </dialog>
+
+  <!-- Modèle d'une fiche d'archive -->
+  <template id="archive-entry-template">
+    <li>
+      <button class="brain-pick archive-entry">
+        <span class="brain-card-name"></span>
+        <!-- Fiche en 2 colonnes : à gauche qui (nom, mode, date), à droite le résultat (jours, score) -->
+        <span class="archive-days-box">
+          <span class="archive-days"></span>
+          <span data-plural="one" data-i18n="dayUnit">jour</span><span data-plural="many" data-i18n="daysUnit">jours</span>
+        </span>
+        <span class="brain-card-mode">
+          <span data-mode-label="goldfish" data-i18n="modeGoldfish" hidden>Cerveau de poisson rouge</span>
+          <span data-mode-label="normal"   data-i18n="modeNormal" hidden>Normal</span>
+          <span data-mode-label="einstein" data-i18n="modeEinsteinName" hidden>Cerveau d'Einstein</span>
+          · <span class="archive-date"></span>
+        </span>
+        <span class="archive-score">
+          <span data-i18n="performanceLabel">Performance :</span>
+          <span data-entry-rank="poor"        data-i18n="rankPoor" hidden>Médiocre</span>
+          <span data-entry-rank="adequate"    data-i18n="rankAdequate" hidden>Correct</span>
+          <span data-entry-rank="impressive"  data-i18n="rankImpressive" hidden>Impressionnant</span>
+          <span data-entry-rank="exceptional" data-i18n="rankExceptional" hidden>Exceptionnel</span>
+          <span data-entry-rank="unsettling"  data-i18n="rankUnsettling" hidden>Inquiétant</span>
+        </span>
+        <!-- Tampon en filigrane, de travers, derrière le texte (comme sur un dossier) -->
+        <span class="archive-stamp" data-stamp="dead" data-i18n="stampDead" aria-hidden="true" hidden>Mort</span>
+        <span class="archive-stamp stamp-abandoned" data-stamp="abandoned" data-i18n="stampAbandoned" aria-hidden="true" hidden>Abandonné</span>
+      </button>
     </li>
   </template>
 
