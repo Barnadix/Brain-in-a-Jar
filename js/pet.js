@@ -1,6 +1,9 @@
 // pet.js — L'état de l'animal (les "variables process") et les règles du jeu.
 // Aucun accès à l'écran ici : ce fichier ne connaît pas le HTML.
-import { getGameDate } from './time.js';
+import { getGameDate, daysBetween } from './time.js';
+
+// Nombre maximum de cerveaux en même temps
+export const MAX_BRAINS = 3;
 // Les règles qui dépendent de l'heure reçoivent "now" en paramètre : on peut ainsi les tester
 // avec une fausse heure (comme on simule une entrée).
 
@@ -33,6 +36,9 @@ export const MODES = {
 // Crée un nouveau cerveau, état de départ de la partie
 export function createPet(name, now, mode = 'normal') {
   return {
+    // Identifiant unique (pour retrouver ce cerveau parmi plusieurs, étape 10)
+    id: now.getTime().toString(36) + Math.random().toString(36).slice(2, 6),
+    createdAt: now.getTime(),
     name: name,
     mode: mode,
     day: 1,
@@ -41,6 +47,9 @@ export function createPet(name, now, mode = 'normal') {
     gameDate: getGameDate(now),   // date de jeu du jour en cours ('AAAA-MM-JJ', change à 4 h 22)
     lastSeenAt: now.getTime(),    // dernier moment vu par le jeu (anti-recul de l'horloge)
     lastAttemptAt: null,    // heure (en ms) de la dernière tentative (règle des 1 h)
+    // Tests du matin à passer : null, ou { tests: [...], absenceDays, total }.
+    // Stockés DANS le cerveau → sauvegardés : recharger la page ne fait pas sauter un test.
+    pendingTests: null,
     today: {
       meals: { breakfast: false, lunch: false, dinner: false },
       play: 0,              // 0 à 2
@@ -106,6 +115,14 @@ export function getCare(pet) {
   const meals = Object.values(pet.today.meals).filter(Boolean).length;
   const love = hasLove(pet) ? 1 : 0;
   return { meals, play: pet.today.play, love, total: meals + pet.today.play + love };
+}
+
+// Un test du matin attend-il ce cerveau ? (déjà préparé, ou nouveau jour depuis sa dernière visite)
+// Sert au menu pour signaler les cerveaux qui ont besoin de toi.
+export function isMorningDue(pet, now) {
+  if (!pet.alive) return false;
+  if (pet.pendingTests) return true;
+  return daysBetween(pet.gameDate, getGameDate(now)) >= 1;
 }
 
 // Soins d'un jour où le joueur était absent : rien n'a été fait
@@ -186,6 +203,22 @@ export function getRank(days) {
   if (days <= 20) return 'impressive';
   if (days <= 30) return 'exceptional';
   return 'unsettling';
+}
+
+// Fiche d'un cerveau mort, gardée dans l'historique (de quoi réafficher son rapport, étape 11)
+// abandoned = true : le joueur l'a abandonné vivant (mention « abandonné » dans l'historique)
+export function createReport(pet, caretaker, now, abandoned = false) {
+  return {
+    id: pet.id,
+    name: pet.name,
+    mode: pet.mode,
+    abandoned: abandoned,
+    caretaker: caretaker,
+    days: pet.day,
+    rank: getRank(pet.day),
+    createdAt: pet.createdAt,
+    diedAt: now.getTime(),
+  };
 }
 
 // Amour : calculé (jamais stocké). Journée parfaite = 3 repas + 2 jeux + plus de brouillard.

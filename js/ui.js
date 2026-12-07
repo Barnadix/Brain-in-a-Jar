@@ -64,7 +64,25 @@ const el = {
   reportName: document.querySelector('#report-name'),
   reportDays: document.querySelector('#report-days'),
   ranks: document.querySelectorAll('[data-rank]'),
-  newBrainName: document.querySelector('#new-brain-name'),
+  reportCaretaker: document.querySelector('#report-caretaker'),
+  reportModes: document.querySelectorAll('#gameover-screen [data-mode-label]'),
+
+  // Menu
+  menuScreen: document.querySelector('#menu-screen'),
+  brainList: document.querySelector('#brain-list'),
+  brainTemplate: document.querySelector('#brain-card-template'),
+  menuEmpty: document.querySelector('#menu-empty'),
+  createBtn: document.querySelector('#btn-create'),
+  menuFull: document.querySelector('#menu-full'),
+  menuCloseBtn: document.querySelector('#btn-menu-close'),
+
+  // Création, abandon, histoire
+  createScreen: document.querySelector('#create-screen'),
+  createName: document.querySelector('#create-name'),
+  createCancelBtn: document.querySelector('#btn-create-cancel'),
+  abandonScreen: document.querySelector('#abandon-screen'),
+  abandonName: document.querySelector('#abandon-name'),
+  storyScreen: document.querySelector('#story-screen'),
 
   // Outils de test
   debugOnly: document.querySelectorAll('.debug-only'),
@@ -287,15 +305,93 @@ export function openGameOverScreen(pet) {
   el.ranks.forEach((span) => {
     span.hidden = span.dataset.rank !== rank;
   });
-  el.newBrainName.value = '';      // le nom du soigneur, lui, est gardé d'une partie à l'autre
+  showOnly(el.reportModes, 'modeLabel', pet.mode);
   el.gameoverScreen.showModal();
 }
 
-// Nom choisi pour le nouveau cerveau (vide → null, main.js mettra le nom par défaut)
-export function getNewBrainName() {
-  return el.newBrainName.value.trim() || null;
+// Petit outil : parmi des éléments, n'affiche que celui dont data-xxx vaut "value"
+function showOnly(elements, dataKey, value) {
+  elements.forEach((item) => { item.hidden = item.dataset[dataKey] !== value; });
 }
 
 export function closeGameOverScreen() {
   el.gameoverScreen.close();
+}
+
+// Nom du soigneur (champ du rapport) : lu et pré-rempli depuis la sauvegarde
+export function getCaretaker() {
+  return el.reportCaretaker.value.trim();
+}
+export function setCaretaker(name) {
+  el.reportCaretaker.value = name;
+}
+
+// ===== Menu : mes cerveaux =====
+
+// cards = [{ id, name, day, mood ('dead' si mort), mode, morningAlert, active }]
+// canCreate : il reste une place ; canClose : il y a un cerveau à afficher derrière le menu
+export function renderMenu(cards, canCreate, canClose) {
+  el.brainList.innerHTML = '';
+  for (const card of cards) {
+    // On copie le modèle <template> du HTML, puis on le remplit
+    const item = el.brainTemplate.content.firstElementChild.cloneNode(true);
+    item.dataset.id = card.id;
+    item.classList.toggle('active', card.active);
+    item.querySelector('.brain-card-name').textContent = card.name;
+    item.querySelector('.brain-card-day').textContent = card.day;
+    showOnly(item.querySelectorAll('[data-card-mood]'), 'cardMood', card.mood);
+    showOnly(item.querySelectorAll('[data-mode-label]'), 'modeLabel', card.mode);
+    item.querySelector('.brain-card-alert').hidden = !card.morningAlert;
+    item.querySelector('.brain-abandon').hidden = card.mood === 'dead';
+    el.brainList.appendChild(item);
+  }
+  el.menuEmpty.hidden = cards.length > 0;
+  el.createBtn.disabled = !canCreate;
+  el.menuFull.hidden = canCreate;
+  el.menuCloseBtn.hidden = !canClose;
+}
+
+export function openMenu() {
+  if (!el.menuScreen.open) el.menuScreen.showModal();
+}
+export function closeMenu() {
+  el.menuScreen.close();
+}
+
+// ===== Création d'un cerveau =====
+
+// canCancel = false quand il n'y a aucun cerveau (premier lancement) : on doit en créer un
+export function openCreateScreen(canCancel) {
+  el.createName.value = '';
+  el.createScreen.querySelector('input[value="normal"]').checked = true;
+  el.createCancelBtn.hidden = !canCancel;
+  el.createScreen.showModal();
+}
+// Ce que le joueur a choisi : { name (null si vide), mode }
+export function getCreateChoice() {
+  return {
+    name: el.createName.value.trim() || null,
+    mode: el.createScreen.querySelector('input[name="mode"]:checked').value,
+  };
+}
+export function closeCreateScreen() {
+  el.createScreen.close();
+}
+
+// ===== Abandon =====
+export function openAbandonScreen(name) {
+  el.abandonName.textContent = name;
+  el.abandonScreen.showModal();
+}
+export function closeAbandonScreen() {
+  el.abandonScreen.close();
+}
+
+// ===== Histoire et règles =====
+export function openStoryScreen() {
+  el.storyScreen.showModal();
+  el.storyScreen.querySelector('.story').scrollTop = 0;   // toujours depuis le début
+}
+export function closeStoryScreen() {
+  el.storyScreen.close();
 }

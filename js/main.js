@@ -1,7 +1,7 @@
-// main.js — Point d'entrée : crée l'état, l'affiche, relie les boutons aux règles
+// main.js — Point d'entrée : charge la sauvegarde, affiche, relie les boutons aux règles
 // et rafraîchit l'écran régulièrement (le "cycle automate").
 import {
-  createPet, getDiceCount, settings,
+  createPet, createReport, getDiceCount, settings, MAX_BRAINS, isMorningDue,
   canAttempt, markAttempt, applySuccess,
   getCare, NO_CARE, getMorningTests, getMoodRoll, applyMoodChange, startNewDay,
 } from './pet.js';
@@ -9,37 +9,69 @@ import {
   render, openDiceScreen, closeDiceScreen, renderDice,
   openMorningScreen, renderMorningResult, closeMorningScreen, toggleMorningHelp,
   showDebugTools, renderDebugClock, renderCatchUp, flashMoodGauge,
-  openGameOverScreen, getNewBrainName, closeGameOverScreen,
+  openGameOverScreen, closeGameOverScreen, getCaretaker, setCaretaker,
+  renderMenu, openMenu, closeMenu,
+  openCreateScreen, getCreateChoice, closeCreateScreen,
+  openAbandonScreen, closeAbandonScreen, openStoryScreen, closeStoryScreen,
 } from './ui.js';
 import { rollDice, findTwoPairs } from './dice.js';
 import { clock, getGameNow, getGameDate, daysBetween } from './time.js';
+import { loadGame, saveGame, clearSave, loadDebugClock, saveDebugClock } from './save.js';
 
 // Mode test : ajouter ?debug à l'adresse → attente de 4 s au lieu d'1 h + outils de test
 const DEBUG = new URLSearchParams(location.search).has('debug');
 if (DEBUG) {
   settings.cooldownMs = 4 * 1000;
+  clock.offsetMs = loadDebugClock();
   showDebugTools();
 }
 
 const DEFAULT_NAME = 'Brainy';
-const pet = createPet(DEFAULT_NAME, getGameNow(0));
+
+// ===== Chargement de la partie =====
+// "game" = tout ce qui est sauvegardé (voir le format dans save.js).
+// "pet"  = le cerveau affiché : l'un des cerveaux de game.brains, ou null s'il n'y en a aucun.
+const game = loadGame() || {
+  player: { caretaker: '', storySeen: false },
+  brains: [],
+  activeId: null,
+  history: [],
+};
+let pet = game.brains.find((brain) => brain.id === game.activeId) || null;
+
+setCaretaker(game.player.caretaker);
+
+// Sauvegarde automatique (appelée à chaque rafraîchissement, donc après chaque action)
+let saving = true;
+function save() {
+  if (saving) saveGame(game);
+}
 
 // ===== Le temps du jeu =====
 
 // Heure du jeu : celle de l'appareil, mais jamais plus tôt que le dernier moment vu.
 // On mémorise ce moment à chaque lecture : c'est l'anti-recul de l'horloge.
 function getNow() {
+  if (!pet) return getGameNow(0);
   const now = getGameNow(pet.lastSeenAt);
   pet.lastSeenAt = now.getTime();
   return now;
 }
 
-// Raccourci : on redessine toujours avec l'heure du jeu
+// Nombre de tests du matin encore à passer
+function testsLeft() {
+  return pet && pet.pendingTests ? pet.pendingTests.tests.length : 0;
+}
+
+// On redessine toujours avec l'heure du jeu, puis on sauvegarde
 function refresh() {
   const now = getNow();
-  render(pet, now);
-  renderCatchUp(morningQueue.length);
+  if (pet) {
+    render(pet, now);
+    renderCatchUp(testsLeft());
+  }
   if (DEBUG) renderDebugClock(now);
+  save();
 }
 
 // ===== Activités de la journée (jeu de dés) =====
@@ -49,7 +81,7 @@ let currentActivity = null;
 
 // Le joueur choisit une activité → on ouvre l'écran de dés (si la règle le permet)
 function startAttempt(activity) {
-  if (morningQueue.length > 0) return;   // d'abord rattraper les tests du matin
+  if (testsLeft() > 0) return;   // d'abord rattraper les tests du matin
   if (!canAttempt(pet, activity, getNow())) return;
   currentActivity = activity;
   openDiceScreen(activity, getDiceCount(pet));
@@ -73,45 +105,43 @@ function roll() {
 
 // ===== Contrôle d'humeur du matin =====
 
-// File d'attente des tests à passer (plusieurs en mode Einstein après une absence)
-let morningQueue = [];
-// Infos de la série de tests en cours : jours d'absence, nombre total de tests, numéro du test
-let absenceDays = 0;
-let testCount = 0;
-let testNumber = 0;
 // Bilan du test en cours, mémorisé entre l'ouverture de l'écran et le lancer
 let morning = null;
-let morningRolled = false;
+let morningRolled = true;
 
 // Le "détecteur de nouveau jour" : appelé au démarrage, à chaque cycle et au retour sur la page.
 // Si la date de jeu a changé (passage de 4 h 22), on prépare les tests du matin.
 function checkTime() {
+  if (!pet || !pet.alive) return;
   const now = getNow();
-  if (!pet.alive) return;
   if (document.querySelector('dialog[open]')) return;   // on attend que le joueur ait fini
-  if (morningQueue.length > 0) return;                  // des tests à rattraper attendent déjà
+  if (testsLeft() > 0) return;                          // des tests à rattraper attendent déjà
 
   const today = getGameDate(now);
   const daysPassed = daysBetween(pet.gameDate, today);
   if (daysPassed < 1) return;
 
+  // Les tests sont rangés DANS le cerveau : ils sont sauvegardés avec lui
   pet.gameDate = today;
-  morningQueue = getMorningTests(pet, daysPassed);
-  absenceDays = daysPassed;           // jours de calendrier (de jeu) depuis la dernière visite
-  testCount = morningQueue.length;
-  testNumber = 0;
-  nextMorningTest();
+  const tests = getMorningTests(pet, daysPassed);
+  pet.pendingTests = { tests, absenceDays: daysPassed, total: tests.length };
+  save();
+  openNextTest();
 }
 
-// Ouvre le prochain test de la file
-function nextMorningTest() {
-  const test = morningQueue.shift();
-  testNumber += 1;
+// Ouvre le prochain test (le 1er de la liste ; il n'est retiré qu'au lancer des dés,
+// donc recharger la page avant de lancer… rouvre le même test)
+function openNextTest() {
+  const { tests, absenceDays, total } = pet.pendingTests;
+  const test = tests[0];
   const care = test.neglected ? NO_CARE : getCare(pet);   // absent → aucun soin
   morning = { care, fog: pet.today.fog };
   morningRolled = false;
   openMorningScreen(pet.day + 1, care, morning.fog, {
-    neglected: test.neglected, absenceDays, testNumber, testCount,
+    neglected: test.neglected,
+    absenceDays,
+    testNumber: total - tests.length + 1,
+    testCount: total,
   });
 }
 
@@ -120,6 +150,10 @@ function rollMorning() {
   const [die1, die2] = rollDice(2);
   const result = getMoodRoll(die1, die2, morning.care.total, morning.fog);
   const outcome = applyMoodChange(pet, result.delta);
+
+  // Le test est passé : on le retire de la liste
+  pet.pendingTests.tests.shift();
+  if (pet.pendingTests.tests.length === 0 || !pet.alive) pet.pendingTests = null;
 
   if (pet.alive) startNewDay(pet);       // le jour n'avance que si le cerveau a survécu
   morningRolled = true;
@@ -132,91 +166,219 @@ function rollMorning() {
 // S'il reste des tests à rattraper, la barre "Passer le test suivant" remplace les actions.
 function continueAfterMorning() {
   closeMorningScreen();
+  refresh();
   if (!pet.alive) {
-    morningQueue = [];                   // plus rien à rattraper : la partie est finie
-    refresh();
     openGameOverScreen(pet);
     return;
   }
-  refresh();
   if (pet.mood !== morning.moodBefore) flashMoodGauge();
 }
 
 // Bouton "Passer le test suivant" (mode Einstein)
 function startNextTest() {
-  if (morningQueue.length > 0 && !document.querySelector('dialog[open]')) nextMorningTest();
+  if (testsLeft() > 0 && !document.querySelector('dialog[open]')) openNextTest();
+}
+
+// ===== Plusieurs cerveaux =====
+
+// Affiche un cerveau : il devient "pet", celui que tout le reste du code utilise
+function selectBrain(id) {
+  pet = game.brains.find((brain) => brain.id === id) || null;
+  game.activeId = pet ? pet.id : null;
+  currentActivity = null;
+  closeMenu();
+  refresh();
+  if (!pet) return;
+  // Ce cerveau a peut-être besoin de toi : rapport, test en attente, ou nouveau jour
+  if (!pet.alive) openGameOverScreen(pet);
+  else if (testsLeft() > 0) openNextTest();
+  else checkTime();
+}
+
+// Retire un cerveau de la liste et range sa fiche dans l'historique
+function retireBrain(brain, abandoned) {
+  game.player.caretaker = getCaretaker();
+  game.history.push(createReport(brain, game.player.caretaker, getGameNow(brain.lastSeenAt), abandoned));
+  game.brains = game.brains.filter((other) => other !== brain);
+  if (brain === pet) {
+    pet = null;
+    game.activeId = null;
+  }
+  save();
+}
+
+// ===== Menu =====
+
+// (Re)construit la liste des cerveaux du menu
+function updateMenu() {
+  const cards = game.brains.map((brain) => ({
+    id: brain.id,
+    name: brain.name,
+    day: brain.day,
+    mood: brain.alive ? brain.mood : 'dead',
+    mode: brain.mode,
+    morningAlert: isMorningDue(brain, getGameNow(brain.lastSeenAt)),
+    active: brain === pet,
+  }));
+  renderMenu(cards, game.brains.length < MAX_BRAINS, pet !== null);
+}
+
+function showMenu() {
+  updateMenu();
+  openMenu();
+}
+
+// Clic dans la liste : sur une carte → on affiche ce cerveau ; sur "Abandonner" → confirmation
+let abandonTarget = null;
+function onBrainListClick(event) {
+  const card = event.target.closest('.brain-card');
+  if (!card) return;
+  const brain = game.brains.find((b) => b.id === card.dataset.id);
+  if (!brain) return;
+
+  if (event.target.closest('.brain-abandon')) {
+    abandonTarget = brain;
+    openAbandonScreen(brain.name);
+  } else if (event.target.closest('.brain-pick')) {
+    selectBrain(brain.id);
+  }
+}
+
+function confirmAbandon() {
+  if (abandonTarget) retireBrain(abandonTarget, true);
+  abandonTarget = null;
+  closeAbandonScreen();
+  updateMenu();
+  refresh();
+}
+
+// ===== Création d'un cerveau =====
+function startCreate() {
+  if (game.brains.length >= MAX_BRAINS) return;
+  openCreateScreen(true);
+}
+
+function confirmCreate() {
+  if (game.brains.length >= MAX_BRAINS) return;
+  const { name, mode } = getCreateChoice();
+  const brain = createPet(name || DEFAULT_NAME, getGameNow(0), mode);
+  game.brains.push(brain);
+  closeCreateScreen();
+  selectBrain(brain.id);   // on découvre tout de suite son nouveau cerveau
 }
 
 // ===== Fin de partie =====
 
-// Nouvelle partie : on remplace le contenu de "pet" par un cerveau tout neuf.
-// (Object.assign garde le même objet : window.pet et les autres références restent valides.)
-function newGame() {
-  const now = getNow();
-  Object.assign(pet, createPet(getNewBrainName() || DEFAULT_NAME, now, pet.mode));
-  currentActivity = null;
+// "Dis au revoir" : la fiche du mort part dans l'historique, la place est libérée → menu
+function goodbye() {
+  retireBrain(pet, false);
   closeGameOverScreen();
-  refresh();
+  showMenu();
 }
 
-// ===== Outils de test (mode ?debug) : voyage dans le temps =====
+// ===== Histoire et règles =====
+
+// À la fermeture (bouton ou Échap) : au tout premier lancement, on enchaîne sur la création
+function onStoryClosed() {
+  game.player.storySeen = true;
+  save();
+  if (game.brains.length === 0 && !document.querySelector('#menu-screen').open) {
+    showMenu();
+    openCreateScreen(true);
+  }
+}
+
+// ===== Outils de test (mode ?debug) =====
 function travel(ms) {
   clock.offsetMs += ms;
+  saveDebugClock(clock.offsetMs);
   refresh();
   checkTime();
 }
 
 // ===== Branchements des boutons =====
-document.querySelector('#btn-feed').addEventListener('click', () => startAttempt('feed'));
-document.querySelector('#btn-play').addEventListener('click', () => startAttempt('play'));
-document.querySelector('#btn-fog').addEventListener('click', () => startAttempt('fog'));
-document.querySelector('#btn-roll').addEventListener('click', roll);
-document.querySelector('#btn-reroll').addEventListener('click', roll);
-document.querySelector('#btn-back').addEventListener('click', closeDiceScreen);
+const on = (selector, handler) => document.querySelector(selector).addEventListener('click', handler);
 
-document.querySelector('#btn-morning-roll').addEventListener('click', rollMorning);
-document.querySelector('#btn-morning-continue').addEventListener('click', continueAfterMorning);
-document.querySelector('#btn-new-game').addEventListener('click', newGame);
-document.querySelector('#btn-next-test').addEventListener('click', startNextTest);
-document.querySelector('#btn-morning-help').addEventListener('click', toggleMorningHelp);
+on('#btn-feed', () => startAttempt('feed'));
+on('#btn-play', () => startAttempt('play'));
+on('#btn-fog', () => startAttempt('fog'));
+on('#btn-roll', roll);
+on('#btn-reroll', roll);
+on('#btn-back', closeDiceScreen);
+
+on('#btn-morning-roll', rollMorning);
+on('#btn-morning-continue', continueAfterMorning);
+on('#btn-morning-help', toggleMorningHelp);
+on('#btn-next-test', startNextTest);
+on('#btn-goodbye', goodbye);
+
+on('#btn-menu', showMenu);
+on('#btn-menu-close', closeMenu);
+on('#brain-list', onBrainListClick);
+on('#btn-create', startCreate);
+on('#btn-create-confirm', confirmCreate);
+on('#btn-create-cancel', closeCreateScreen);
+on('#btn-abandon-confirm', confirmAbandon);
+on('#btn-abandon-cancel', closeAbandonScreen);
+on('#btn-story', openStoryScreen);
+on('#btn-story-close', closeStoryScreen);
+document.querySelector('#story-screen').addEventListener('close', onStoryClosed);
+
+// Le soigneur est mémorisé dès qu'on le tape (profil du joueur sur cet appareil)
+document.querySelector('#report-caretaker').addEventListener('input', () => {
+  game.player.caretaker = getCaretaker();
+  save();
+});
 
 const HOUR = 60 * 60 * 1000;
-document.querySelector('#btn-plus-1h').addEventListener('click', () => travel(HOUR));
-document.querySelector('#btn-plus-1d').addEventListener('click', () => travel(24 * HOUR));
-document.querySelector('#btn-plus-3d').addEventListener('click', () => travel(3 * 24 * HOUR));
-document.querySelector('#btn-minus-2h').addEventListener('click', () => travel(-2 * HOUR));
+on('#btn-plus-1h', () => travel(HOUR));
+on('#btn-plus-1d', () => travel(24 * HOUR));
+on('#btn-plus-3d', () => travel(3 * 24 * HOUR));
+on('#btn-minus-2h', () => travel(-2 * HOUR));
 // Test : passe directement en Éveillé (pour voir l'œil, la fissure, puis tester la mort)
-document.querySelector('#btn-awaken').addEventListener('click', () => {
-  if (pet.alive) { pet.mood = 'awakened'; refresh(); }
+on('#btn-awaken', () => {
+  if (pet && pet.alive) { pet.mood = 'awakened'; refresh(); }
+});
+// Test : efface la sauvegarde et recharge (= retour au tout premier lancement)
+on('#btn-clear-save', () => {
+  saving = false;                        // empêche une dernière sauvegarde avant le rechargement
+  clearSave();
+  location.reload();
 });
 
-// Le contrôle du matin est obligatoire : si l'écran se ferme (Échap, bouton retour Android)
-// avant le lancer, on le rouvre aussitôt. (Bloquer Échap ne marche qu'une fois dans Chrome.)
-const morningScreen = document.querySelector('#morning-screen');
-morningScreen.addEventListener('close', () => {
-  if (!morningRolled && !morningScreen.open) morningScreen.showModal();
-});
+// Écrans obligatoires : s'ils se ferment trop tôt (Échap, bouton retour Android), on les rouvre.
+// (Bloquer Échap ne marche qu'une fois dans Chrome.)
+function keepOpen(selector, mustStayOpen) {
+  const dialog = document.querySelector(selector);
+  dialog.addEventListener('close', () => {
+    if (mustStayOpen() && !dialog.open) dialog.showModal();
+  });
+}
+keepOpen('#morning-screen', () => !morningRolled);             // test : tant qu'on n'a pas lancé
+keepOpen('#gameover-screen', () => pet !== null && !pet.alive); // rapport : jusqu'au revoir
+keepOpen('#menu-screen', () => pet === null);                 // menu : tant qu'aucun cerveau n'est affiché
 
-// Même principe pour le rapport : on ne peut le quitter qu'en lançant une nouvelle partie
-const gameoverScreen = document.querySelector('#gameover-screen');
-gameoverScreen.addEventListener('close', () => {
-  if (!pet.alive) gameoverScreen.showModal();
-});
-
-// Le cycle : on regarde l'heure, puis on redessine
+// Le cycle : on regarde l'heure, puis on redessine (et on sauvegarde)
 function tick() {
   checkTime();
   refresh();
 }
 
-// Premier passage, puis cycle régulier (compte à rebours, créneaux, nouveau jour)
-tick();
+// ===== Démarrage =====
+tick();   // un nouveau jour depuis la dernière visite ? → le test du matin s'ouvre
+if (!game.player.storySeen) openStoryScreen();          // tout premier lancement : l'histoire
+else if (!pet) showMenu();                              // aucun cerveau affiché : le menu
+else if (!pet.alive) openGameOverScreen(pet);           // jeu fermé sur le rapport de mort
+else if (testsLeft() > 0 && !document.querySelector('dialog[open]')) openNextTest();  // test en attente
+
 setInterval(tick, DEBUG ? 1000 : 30 * 1000);
 // Retour sur l'onglet / l'appli (téléphone sorti de veille) : on vérifie tout de suite
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') tick();
+  else save();   // l'appli passe en arrière-plan : on sauvegarde (elle peut être fermée)
 });
 
-// 🔧 Temporaire, pour tester depuis la console (F12)
-window.pet = pet;
+// 🔧 Temporaire, pour tester depuis la console (F12) : "pet" suit le cerveau affiché
+Object.defineProperty(window, 'pet', { get: () => pet });
+window.game = game;
 window.refresh = refresh;

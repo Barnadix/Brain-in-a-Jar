@@ -16,6 +16,7 @@
 
     <!-- En-tête : nom du cerveau + jour en cours -->
     <header class="header">
+      <button class="menu-btn" id="btn-menu" aria-label="Menu" data-i18n-label="menu">☰</button>
       <h1 class="pet-name" id="pet-name">Brainy</h1>
       <p class="tag day">
         <span data-i18n="day">Jour</span>
@@ -25,8 +26,9 @@
 
     <!-- Zone du bocal : dessin SVG "inline" (directement dans le HTML) -->
     <section class="jar-zone" id="jar-zone">
-      <svg class="jar-svg" viewBox="0 0 220 262" role="img" aria-labelledby="jar-title">
-        <title id="jar-title" data-i18n="jarTitle">Un cerveau dans un bocal</title>
+      <!-- aria-label (et pas <title>) : décrit l'image aux lecteurs d'écran sans afficher d'infobulle -->
+      <svg class="jar-svg" viewBox="0 0 220 262" role="img"
+           aria-label="Un cerveau dans un bocal" data-i18n-label="jarTitle">
 
         <!-- defs : des "outils" réutilisables, qui ne s'affichent pas seuls -->
         <defs>
@@ -224,6 +226,7 @@
       <button class="btn-link" id="btn-plus-3d" data-i18n="debugPlus3d">+3 jours</button>
       <button class="btn-link" id="btn-minus-2h" data-i18n="debugMinus2h">−2 h (horloge qui recule)</button>
       <button class="btn-link" id="btn-awaken" data-i18n="debugAwaken">Éveiller (test)</button>
+      <button class="btn-link" id="btn-clear-save" data-i18n="debugClearSave">Effacer la sauvegarde (test)</button>
     </div>
 
     <p class="credit" data-i18n="credit">D'après Brain in a Jar de TechDweeb</p>
@@ -384,18 +387,205 @@
           <span data-rank="unsettling"  data-i18n="rankUnsettling" hidden>Inquiétant</span>
         </span>
       </div>
-      <p class="report-goodbye" data-i18n="reportGoodbye">Dis au revoir.</p>
+      <div class="report-field">
+        <span class="report-label" data-i18n="reportMode">Mode</span>
+        <span class="report-value">
+          <span data-mode-label="goldfish" data-i18n="modeGoldfish" hidden>Cerveau de poisson rouge</span>
+          <span data-mode-label="normal"   data-i18n="modeNormal" hidden>Normal</span>
+          <span data-mode-label="einstein" data-i18n="modeEinsteinName" hidden>Cerveau d'Einstein</span>
+        </span>
+      </div>
     </div>
 
-    <!-- Nouvelle partie : nom du nouveau cerveau -->
+    <!-- Retour au menu : la place du cerveau est libérée -->
     <div class="dice-actions">
-      <label class="new-name">
-        <span data-i18n="newBrainName">Nom du nouveau cerveau</span>
-        <input class="report-input" id="new-brain-name" type="text" maxlength="20"
-               autocomplete="off" placeholder="Brainy">
-      </label>
       <!-- autofocus ici : évite d'ouvrir le clavier du téléphone sur un champ texte -->
-      <button class="btn" id="btn-new-game" data-i18n="newGame" autofocus>Nouvelle partie</button>
+      <button class="btn" id="btn-goodbye" data-i18n="goodbye" autofocus>Dis au revoir</button>
+    </div>
+  </dialog>
+
+  <!-- ===== Menu : mes cerveaux ===== -->
+  <dialog class="dice-screen menu-screen" id="menu-screen">
+    <header class="dice-header">
+      <h2 class="tag dice-title" data-i18n="menuTitle">Mes cerveaux</h2>
+    </header>
+
+    <!-- Liste remplie par le JS à partir du modèle ci-dessous -->
+    <ul class="brain-list" id="brain-list"></ul>
+    <p class="menu-empty" id="menu-empty" data-i18n="menuEmpty" hidden>
+      Aucun bocal n'est occupé. Un cerveau t'attend quelque part…
+    </p>
+
+    <div class="dice-actions">
+      <button class="btn" id="btn-create" data-i18n="newBrain">Nouveau cerveau</button>
+      <p class="menu-note" id="menu-full" data-i18n="menuFull" hidden>3 cerveaux maximum : tes mains sont pleines.</p>
+      <button class="btn-link" id="btn-story" data-i18n="storyLink">Histoire et règles</button>
+      <button class="btn-link" id="btn-menu-close" data-i18n="close">Fermer</button>
+    </div>
+  </dialog>
+
+  <!-- Modèle d'une carte de cerveau (le JS le copie pour chaque cerveau) -->
+  <template id="brain-card-template">
+    <li class="brain-card">
+      <button class="brain-pick">
+        <span class="brain-card-name"></span>
+        <span class="brain-card-info">
+          <span data-i18n="day">Jour</span> <span class="brain-card-day"></span> ·
+          <span data-card-mood="content"  data-i18n="moodContent" hidden>Content</span>
+          <span data-card-mood="stable"   data-i18n="moodStable" hidden>Stable</span>
+          <span data-card-mood="troubled" data-i18n="moodTroubled" hidden>Troublé</span>
+          <span data-card-mood="awakened" data-i18n="moodAwakened" hidden>Éveillé</span>
+          <span data-card-mood="dead"     data-i18n="moodDead" hidden>Mort</span>
+        </span>
+        <span class="brain-card-mode">
+          <span data-mode-label="goldfish" data-i18n="modeGoldfish" hidden>Cerveau de poisson rouge</span>
+          <span data-mode-label="normal"   data-i18n="modeNormal" hidden>Normal</span>
+          <span data-mode-label="einstein" data-i18n="modeEinsteinName" hidden>Cerveau d'Einstein</span>
+        </span>
+        <span class="brain-card-alert" data-i18n="menuMorningAlert" hidden>Test du matin en attente !</span>
+      </button>
+      <button class="btn-link brain-abandon" data-i18n="abandon">Abandonner</button>
+    </li>
+  </template>
+
+  <!-- ===== Création d'un cerveau : nom + mode ===== -->
+  <dialog class="dice-screen" id="create-screen">
+    <header class="dice-header">
+      <h2 class="tag dice-title" data-i18n="createTitle">Un nouveau cerveau</h2>
+      <p class="report-subtitle" data-i18n="createSubtitle">Il flotte dans son bocal et attend un nom.</p>
+    </header>
+
+    <label class="new-name">
+      <span data-i18n="newBrainName">Nom du nouveau cerveau</span>
+      <input class="report-input" id="create-name" type="text" maxlength="20"
+             autocomplete="off" placeholder="Brainy">
+    </label>
+
+    <!-- Le mode : choisi ici, il ne changera plus -->
+    <fieldset class="mode-choice">
+      <legend data-i18n="modeLegend">Difficulté (ne changera plus)</legend>
+      <label class="mode-option">
+        <input type="radio" name="mode" value="goldfish">
+        <span class="mode-name" data-i18n="modeGoldfish">Cerveau de poisson rouge</span>
+        <span class="mode-desc" data-i18n="modeGoldfishDesc">Facile : quand tu es absent, le temps s'arrête.</span>
+      </label>
+      <label class="mode-option">
+        <input type="radio" name="mode" value="normal" checked>
+        <span class="mode-name" data-i18n="modeNormal">Normal</span>
+        <span class="mode-desc" data-i18n="modeNormalDesc">Absent plusieurs jours ? Un seul test du matin, sans soins.</span>
+      </label>
+      <label class="mode-option">
+        <input type="radio" name="mode" value="einstein">
+        <span class="mode-name" data-i18n="modeEinsteinName">Cerveau d'Einstein</span>
+        <span class="mode-desc" data-i18n="modeEinsteinDesc">Difficile : chaque jour d'absence = un test sans soins à rattraper.</span>
+      </label>
+    </fieldset>
+
+    <div class="dice-actions">
+      <button class="btn" id="btn-create-confirm" data-i18n="createConfirm" autofocus>Mettre en bocal</button>
+      <button class="btn-link" id="btn-create-cancel" data-i18n="back">Retour</button>
+    </div>
+  </dialog>
+
+  <!-- ===== Confirmation d'abandon ===== -->
+  <dialog class="dice-screen confirm-screen" id="abandon-screen">
+    <header class="dice-header">
+      <h2 class="tag dice-title" data-i18n="abandonTitle">Abandonner ?</h2>
+    </header>
+    <p class="confirm-text">
+      <span id="abandon-name">Brainy</span>
+      <span data-i18n="abandonText">partira dans l'historique avec la mention « abandonné ». C'est définitif.</span>
+    </p>
+    <div class="dice-actions">
+      <button class="btn" id="btn-abandon-confirm" data-i18n="abandonConfirm">Oui, abandonner</button>
+      <button class="btn-link" id="btn-abandon-cancel" data-i18n="cancel" autofocus>Annuler</button>
+    </div>
+  </dialog>
+
+  <!-- ===== Histoire et règles (1re ouverture, puis depuis le menu) ===== -->
+  <dialog class="dice-screen story-screen" id="story-screen">
+    <article class="story">
+      <!-- Nom du jeu : toujours en anglais, jamais traduit (donc pas de data-i18n) -->
+      <h2 class="tag dice-title" lang="en">A Brain in a Jar</h2>
+
+      <div data-i18n="storyIntro">
+        <p><strong>Félicitations !</strong> Tu viens d'adopter un cerveau.</p>
+        <p>Pas un chat. Pas un hamster. Un cerveau. Tout nu, dans un bocal, livré sans corps et
+          avec un mode d'emploi taché de café.</p>
+        <p>D'où vient-il ? Le Programme de préservation neuronale refuse de répondre à cette
+          question « pour des raisons de confidentialité ». Il a juste précisé, en raccrochant très
+          vite : « surtout, ne le laissez pas s'ennuyer ».</p>
+        <p>Ce qu'on sait : il a faim (oui, un cerveau, ça mange). Il veut jouer. Et chaque nuit, un
+          épais brouillard s'installe dans ses circonvolutions.</p>
+        <p>Un cerveau négligé devient grognon. Puis triste. Puis… il <em>s'éveille</em>. Personne
+          n'a envie de croiser le regard d'un cerveau éveillé.</p>
+        <p>Prends-en soin. Il compte sur toi. Enfin, on suppose : il n'a pas de visage.</p>
+      </div>
+
+      <h3 class="tag" data-i18n="rulesTitle">Les règles</h3>
+      <div class="rules" data-i18n="rulesBody">
+        <h4>Le but</h4>
+        <p>Garder ton cerveau en vie le plus de jours possible. Ton score = le nombre de jours survécus.</p>
+
+        <h4>L'humeur</h4>
+        <p>Ton cerveau a 4 humeurs, de la meilleure à la pire : <strong>Content</strong> (6 dés),
+          <strong>Stable</strong> (5 dés), <strong>Troublé</strong> (4 dés) et <strong>Éveillé</strong>
+          (4 dés). Il commence Content.</p>
+
+        <h4>Les soins de la journée</h4>
+        <ul>
+          <li><strong>Repas</strong> : jusqu'à 3 par jour, un par créneau : avant midi, de midi à 18 h, après 18 h.</li>
+          <li><strong>Jeu</strong> : jusqu'à 2 fois par jour, à n'importe quelle heure.</li>
+          <li><strong>Brouillard</strong> : à dissiper, autant qu'il y en a.</li>
+          <li><strong>Amour</strong> : jamais un bouton ! Il arrive tout seul si la journée est parfaite :
+            3 repas, 2 jeux et plus aucun brouillard.</li>
+        </ul>
+
+        <h4>Le jeu de dés</h4>
+        <p>Choisis une activité et lance tes dés. C'est réussi si tu peux former <strong>2 paires
+          de même total</strong> avec 4 dés (par exemple 2, 3, 5, 6 : 2 + 6 = 3 + 5).
+          Réussite : +1 repas, +1 jeu ou −1 brouillard. Échec : rien.</p>
+        <p>Il faut attendre <strong>1 heure</strong> entre deux tentatives, réussies ou ratées.
+          Exception : après chaque brouillard dissipé, tu peux relancer tout de suite. L'attente
+          ne démarre qu'au premier échec.</p>
+
+        <h4>Le test d'humeur du matin</h4>
+        <p>Un nouveau jour commence à <strong>4 h 22</strong> du matin. À ta première visite, le
+          test du matin fait le bilan d'hier :</p>
+        <p class="rules-formula">2 dés + Soins − Brouillard restant</p>
+        <ul>
+          <li>9 ou plus : l'humeur augmente de 1.</li>
+          <li>6 à 8 : elle ne bouge pas.</li>
+          <li>5 ou moins : elle descend de 1.</li>
+          <li>Double 6 : ignore tout et augmente de 2. Double 1 : ignore tout et descend de 2.</li>
+        </ul>
+        <p>Soins = Repas + Jeu + Amour. Ensuite, le brouillard revient, avec un nuage de plus
+          chaque jour.</p>
+
+        <h4>Éveillé</h4>
+        <p>La première fois que ton cerveau devrait mourir, il s'<strong>éveille</strong>. Il ne
+          redeviendra jamais Content, Stable ou Troublé, il ne peut plus jouer ni recevoir d'amour,
+          mais il peut encore manger et dissiper le brouillard. S'il descend encore une fois… il meurt.</p>
+
+        <h4>Si tu t'absentes</h4>
+        <ul>
+          <li><strong>Cerveau de poisson rouge</strong> (facile) : le temps s'arrête pendant ton absence.</li>
+          <li><strong>Normal</strong> : un seul test du matin, sans aucun soin.</li>
+          <li><strong>Cerveau d'Einstein</strong> (difficile) : un test sans soins par jour d'absence, à rattraper un par un.</li>
+        </ul>
+        <p>Dans tous les modes, 1 test survécu = 1 jour : impossible de gagner des jours en étant absent.</p>
+
+        <h4>Le rapport de spécimen</h4>
+        <p>À sa mort, ton cerveau reçoit un rang selon ses jours survécus : moins de 6 Médiocre,
+          6 à 10 Correct, 11 à 20 Impressionnant, 21 à 30 Exceptionnel, 31 et plus… Inquiétant.</p>
+        <p>Tu peux garder jusqu'à 3 cerveaux en même temps.</p>
+      </div>
+
+      <p class="credit" data-i18n="credit">D'après Brain in a Jar de TechDweeb</p>
+    </article>
+
+    <div class="dice-actions">
+      <button class="btn" id="btn-story-close" data-i18n="storyClose" autofocus>C'est parti !</button>
     </div>
   </dialog>
 

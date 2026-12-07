@@ -621,6 +621,120 @@ body {
   font-size: 1rem;
 }
 
+/* ===== Bouton menu (en-tête) ===== */
+.menu-btn {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.header .pet-name { flex: 1; margin: 0 8px; }
+
+/* ===== Menu : mes cerveaux ===== */
+.menu-screen[open] { justify-content: flex-start; overflow-y: auto; }
+
+.brain-list {
+  width: 100%;
+  max-width: 340px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.brain-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* Toute la carte est un bouton : on la touche pour afficher ce cerveau */
+.brain-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 14px;
+  font: inherit;
+  text-align: left;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--line) solid var(--ink);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.brain-card.active .brain-pick { background: var(--ink); color: var(--paper); }
+.brain-card-name  { font-size: 1.5rem; }
+.brain-card-mode  { font-size: 0.95rem; opacity: 0.7; }
+.brain-card-alert { color: var(--alert); font-weight: bold; }
+.brain-card.active .brain-card-alert { color: var(--paper); text-decoration: underline; }
+.brain-abandon { align-self: flex-end; font-size: 0.95rem; padding: 2px 4px; }
+
+.menu-empty, .menu-note { text-align: center; margin: 0; }
+.menu-note { font-size: 0.95rem; opacity: 0.7; }
+.btn:disabled { opacity: 0.35; cursor: default; }
+
+/* ===== Création : choix du mode ===== */
+.mode-choice {
+  width: 100%;
+  max-width: 340px;
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mode-choice legend { margin-bottom: 6px; }
+
+.mode-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.mode-option input  { grid-row: span 2; accent-color: var(--ink); width: 20px; height: 20px; }
+.mode-name          { font-size: 1.2rem; }
+.mode-desc          { font-size: 0.95rem; opacity: 0.7; }
+/* Mode choisi : la case s'inverse (:has = "le label qui contient une case cochée") */
+.mode-option:has(input:checked) { background: var(--ink); color: var(--paper); }
+.mode-option input:checked { accent-color: var(--paper); }
+.mode-option:has(input:checked) .mode-desc { opacity: 0.85; }
+
+/* ===== Confirmation d'abandon ===== */
+.confirm-screen[open] { justify-content: center; }
+.confirm-text { text-align: center; font-size: 1.2rem; max-width: 300px; }
+#abandon-name { font-weight: bold; }
+
+/* ===== Histoire et règles : un long texte qui défile ===== */
+.story-screen[open] { justify-content: flex-start; }
+.story {
+  flex: 1;
+  overflow-y: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+.story p, .story ul { margin: 0 0 8px; width: 100%; }
+.story h3 { margin-top: 16px; }
+.story h4 { margin: 12px 0 4px; width: 100%; text-decoration: underline; text-decoration-thickness: 2px; }
+.story ul { padding-left: 20px; }
+.rules-formula { text-align: center; font-weight: bold; }
+
 /* ===== Crédit ===== */
 .credit {
   text-align: center;
