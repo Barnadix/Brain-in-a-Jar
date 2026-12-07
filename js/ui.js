@@ -34,6 +34,8 @@ const el = {
   equation: document.querySelector('#equation'),
   rollBtn: document.querySelector('#btn-roll'),
   rerollBtn: document.querySelector('#btn-reroll'),
+  cancelBtn: document.querySelector('#btn-back'),
+  diceContinueBtn: document.querySelector('#btn-dice-continue'),
 
   // Écran du matin
   morningScreen: document.querySelector('#morning-screen'),
@@ -289,6 +291,8 @@ export function openDiceScreen(activity, diceCount) {
   el.equation.textContent = '';
   el.rollBtn.hidden = false;
   el.rerollBtn.hidden = true;
+  el.cancelBtn.hidden = false;        // avant le lancer : on peut encore changer d'avis (✕)
+  el.diceContinueBtn.hidden = true;
 
   el.diceScreen.showModal();   // ouverture en "modal" : le reste de la page est bloqué
 }
@@ -304,6 +308,8 @@ export function renderDice(dice, pairs, canReroll) {
   // Pendant que ça roule : plus de bouton (pas de double lancer), résultat effacé
   el.rollBtn.hidden = true;
   el.rerollBtn.hidden = true;
+  el.cancelBtn.hidden = true;         // dés lancés : l'essai compte, plus d'annulation
+  el.diceContinueBtn.hidden = true;
   el.success.hidden = true;
   el.fail.hidden = true;
   el.equation.textContent = '';
@@ -320,6 +326,7 @@ export function renderDice(dice, pairs, canReroll) {
       ? `${dice[pairs[0][0]]} + ${dice[pairs[0][1]]} = ${dice[pairs[1][0]]} + ${dice[pairs[1][1]]}`
       : '';
     el.rerollBtn.hidden = !canReroll; // une tentative = un lancer, sauf la chaîne du brouillard
+    el.diceContinueBtn.hidden = false;
   });
 }
 

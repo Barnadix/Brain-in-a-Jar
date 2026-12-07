@@ -339,7 +339,8 @@ on('#btn-play', () => startAttempt('play'));
 on('#btn-fog', () => startAttempt('fog'));
 on('#btn-roll', roll);
 on('#btn-reroll', roll);
-on('#btn-back', closeDiceScreen);
+on('#btn-back', closeDiceScreen);            // ✕ : annuler avant de lancer
+on('#btn-dice-continue', closeDiceScreen);   // après le lancer : retour au cerveau
 
 on('#btn-morning-roll', rollMorning);
 on('#btn-morning-continue', continueAfterMorning);
