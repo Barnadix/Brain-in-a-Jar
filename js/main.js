@@ -100,8 +100,11 @@ function roll() {
   // Brouillard en chaîne : après une réussite, on peut relancer s'il en reste
   const canReroll = pairs !== null && currentActivity === 'fog' && pet.today.fog > 0;
 
-  renderDice(dice, pairs, canReroll);
-  refresh();
+  // Le résultat est déjà décidé et sauvegardé (recharger pendant que les dés roulent ne change rien).
+  // On ne redessine la page qu'une fois les dés arrêtés : sinon, sur PC, on verrait le jeton
+  // se remplir derrière l'écran de dés avant la fin du suspense.
+  save();
+  renderDice(dice, pairs, canReroll).then(refresh);
 }
 
 // ===== Contrôle d'humeur du matin =====
@@ -159,8 +162,8 @@ function rollMorning() {
   if (pet.alive) startNewDay(pet);       // le jour n'avance que si le cerveau a survécu
   morningRolled = true;
 
-  renderMorningResult(die1, die2, morning.care.total, morning.fog, result, outcome);
-  refresh();
+  save();   // même principe que roll() : résultat sauvegardé tout de suite, affiché à l'arrêt des dés
+  renderMorningResult(die1, die2, morning.care.total, morning.fog, result, outcome).then(refresh);
 }
 
 // Après un test : retour au cerveau pour constater les dégâts (ou rapport s'il est mort).

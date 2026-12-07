@@ -384,47 +384,95 @@ body {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
-  max-width: 220px;        /* 3 dés par ligne : 6 dés = 3 + 3 */
+  gap: 20px;
+  max-width: 240px;        /* 3 dés par ligne : 6 dés = 3 + 3 */
 }
 
+/* ===== Dés en 3D : un vrai cube CSS à 6 faces =====
+   .die  = la boîte : sa taille, et la "perspective" (l'œil qui regarde le cube)
+   .cube = ce qui tourne ; preserve-3d garde ses faces en 3D au lieu de les aplatir
+   .die-face = un carré, tourné puis avancé de la moitié du cube (translateZ) pour former une boîte */
 .die {
-  width: 64px;
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2.2rem;
-  background: var(--paper);
-  border: 4px solid var(--ink);
-  border-radius: 12px;
-  animation: shake 0.4s ease-out;
+  --die-size: 64px;
+  width: var(--die-size);
+  height: var(--die-size);
+  perspective: 400px;
 }
 
-.die-empty {
-  opacity: 0.35;
-  animation: none;
+.cube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+/* Une face = un carré NOIR (carré : les arêtes du cube se touchent, aucun trou aux coins)
+   avec, posé dessus, un panneau blanc aux coins arrondis (::before) : le noir autour fait le trait.
+   --edge = couleur du trait, --panel = couleur du panneau, --pip = couleur des points */
+.die-face {
+  --edge: var(--ink);
+  --panel: var(--paper);
+  --pip: var(--ink);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);   /* grille 3 × 3 pour placer les points */
+  padding: 12%;
+  place-items: center;
+  font-size: 2.2rem;
+  background: var(--edge);
+  color: var(--pip);
+}
+.die-face::before {
+  content: '';
+  position: absolute;
+  inset: 4px;                  /* l'épaisseur du trait noir */
+  border-radius: 9px;
+  background: var(--panel);
+}
+/* Les points et le "?" passent devant le panneau */
+.die-face > * { position: relative; }
+
+/* Chaque face prend sa place autour du centre (faces opposées : 1-6, 2-5, 3-4, total 7) */
+.die-face-1 { transform: rotateY(0deg)   translateZ(calc(var(--die-size) / 2)); }  /* devant  */
+.die-face-6 { transform: rotateY(180deg) translateZ(calc(var(--die-size) / 2)); }  /* derrière */
+.die-face-3 { transform: rotateY(90deg)  translateZ(calc(var(--die-size) / 2)); }  /* droite  */
+.die-face-4 { transform: rotateY(-90deg) translateZ(calc(var(--die-size) / 2)); }  /* gauche  */
+.die-face-2 { transform: rotateX(90deg)  translateZ(calc(var(--die-size) / 2)); }  /* dessus  */
+.die-face-5 { transform: rotateX(-90deg) translateZ(calc(var(--die-size) / 2)); }  /* dessous */
+
+.pip {
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--pip);
+}
+
+/* Avant le lancer : cubes pâles (trait gris au lieu de noir) avec un "?" */
+.die-empty .die-face { --edge: #c4c4c4; --pip: #b0b0b0; }
+
+/* Le lancer : le cube tourne jusqu'à sa face (transition), et la boîte fait un petit bond.
+   --delay est donné par le JS : chaque dé part un peu après le précédent */
+.die.rolling .cube {
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) var(--delay, 0ms);
+}
+.die.rolling { animation: hop 0.9s ease-out var(--delay, 0ms) backwards; }
+@keyframes hop {
+  0%   { transform: translateY(0); }
+  30%  { transform: translateY(-22px); }
+  60%  { transform: translateY(0); }
+  78%  { transform: translateY(-5px); }   /* petit rebond */
+  100% { transform: translateY(0); }
 }
 
 /* Les 2 paires gagnantes : inversées en noir ; la 2e a en plus un liseré blanc intérieur */
-.die.pair-a,
-.die.pair-b {
-  background: var(--ink);
-  color: var(--paper);
+.die.pair-a .die-face,
+.die.pair-b .die-face {
+  --panel: var(--ink);
+  --pip: var(--paper);
 }
-.die.pair-b {
+.die.pair-b .die-face::before {
   box-shadow: inset 0 0 0 4px var(--paper);
-}
-
-/* Petite secousse quand les dés tombent */
-@keyframes shake {
-  0%   { transform: rotate(-15deg) scale(0.6); }
-  50%  { transform: rotate(10deg)  scale(1.1); }
-  100% { transform: rotate(0)      scale(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .die { animation: none; }
 }
 
 .dice-result {
@@ -979,8 +1027,10 @@ body {
   .help-btn { top: 24px; right: 24px; }
 
   /* Dés plus gros (3 par ligne, toujours) */
-  .dice { max-width: 300px; gap: 16px; }
-  .die  { width: 86px; height: 86px; font-size: 2.6rem; border-radius: 14px; }
+  .dice { max-width: 320px; gap: 24px; }
+  .die  { --die-size: 86px; }
+  .die-face { font-size: 2.6rem; }
+  .die-face::before { border-radius: 11px; }
 
   .recap-block, .recap { max-width: 340px; }
   .formula, .report, .confirm-text { max-width: 400px; }

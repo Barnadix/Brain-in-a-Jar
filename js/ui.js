@@ -174,13 +174,105 @@ export function flashMoodGauge() {
 
 // ===== Écran de dés =====
 
-// Fabrique un dé à l'écran (value = chiffre, ou "?" avant le lancer)
-function createDie(value, extraClass) {
+// ----- Dés en 3D -----
+// Un dé = une boîte (.die) qui donne la perspective, un cube (.cube) qui tourne, et 6 faces.
+// Chaque face est posée autour du centre du cube par le CSS (classes die-face-1 … die-face-6).
+
+// Points de chaque face, sur une grille 3 × 3 numérotée comme un pavé :  1 2 3 / 4 5 6 / 7 8 9
+const PIPS = {
+  1: [5],
+  2: [3, 7],
+  3: [3, 5, 7],
+  4: [1, 3, 7, 9],
+  5: [1, 3, 5, 7, 9],
+  6: [1, 3, 4, 6, 7, 9],
+};
+
+// Rotation du cube [autour de X, autour de Y] qui amène chaque face devant nous
+const FACE_TURNS = {
+  1: [0, 0],
+  2: [-90, 0],
+  3: [0, -90],
+  4: [0, 90],
+  5: [90, 0],
+  6: [0, 180],
+};
+
+// Position d'attente : cube penché, on voit le dessus, le devant et le côté droit
+const RESTING = 'rotateZ(0deg) rotateX(-20deg) rotateY(30deg)';
+
+const ROLL_MS = 900;      // durée de la rotation d'un dé
+const STAGGER_MS = 120;   // décalage entre deux dés : ils s'arrêtent l'un après l'autre
+
+// Fabrique un dé. value = 1…6 (faces à points), ou null avant le lancer (cube pâle avec "?")
+function createDie(value) {
   const die = document.createElement('div');
   die.className = 'die';
-  if (extraClass) die.classList.add(extraClass);
-  die.textContent = value;
+  const cube = document.createElement('div');
+  cube.className = 'cube';
+  cube.style.transform = RESTING;
+
+  for (let n = 1; n <= 6; n++) {
+    const face = document.createElement('div');
+    face.className = `die-face die-face-${n}`;
+    if (value === null) {
+      if (n === 1) {                          // seule la face avant porte le "?"
+        const mark = document.createElement('span');   // dans un <span> pour passer devant le panneau
+        mark.textContent = '?';
+        mark.style.gridArea = '2 / 2';
+        face.appendChild(mark);
+      }
+    } else {
+      PIPS[n].forEach((cell) => {
+        const pip = document.createElement('span');
+        pip.className = 'pip';
+        pip.style.gridArea = `${Math.ceil(cell / 3)} / ${((cell - 1) % 3) + 1}`;  // ligne / colonne
+        face.appendChild(pip);
+      });
+    }
+    cube.appendChild(face);
+  }
+
+  if (value === null) die.classList.add('die-empty');
+  die.appendChild(cube);
   return die;
+}
+
+// Remplit une zone avec des dés "en attente"
+function showWaitingDice(container, count) {
+  container.innerHTML = '';
+  for (let i = 0; i < count; i++) container.appendChild(createDie(null));
+}
+
+// Lance les dés à l'écran : chaque cube part de la position d'attente, fait plusieurs tours
+// et s'arrête sur sa face. Renvoie une "promesse" tenue quand le dernier dé est arrêté
+// (celui qui appelle écrit .then(…) pour afficher le résultat à ce moment-là).
+function animateRoll(container, values) {
+  container.innerHTML = '';
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  values.forEach((value, index) => {
+    const die = createDie(value);
+    container.appendChild(die);
+    const cube = die.firstChild;
+
+    // Tours complets en plus (360° = même face) : 2 ou 3 sur X, 1 ou 2 sur Y, pour varier
+    const [x, y] = FACE_TURNS[value];
+    const turnsX = 360 * (2 + Math.round(Math.random()));
+    const turnsY = 360 * (1 + Math.round(Math.random()));
+    const tilt = Math.round(Math.random() * 24 - 12);   // posé un peu de travers, comme à la main
+    const finalPose = `rotateZ(${tilt}deg) rotateX(${x + turnsX}deg) rotateY(${y + turnsY}deg)`;
+
+    if (!calm) {
+      die.style.setProperty('--delay', `${index * STAGGER_MS}ms`);
+      void cube.offsetWidth;            // le navigateur "voit" d'abord la position d'attente…
+      die.classList.add('rolling');     // …puis on active la transition…
+    }
+    cube.style.transform = finalPose;   // …et on donne la position finale : il tourne jusqu'à elle
+  });
+
+  const totalMs = calm ? 0 : ROLL_MS + STAGGER_MS * (values.length - 1);
+  return new Promise((resolve) => setTimeout(resolve, totalMs));
 }
 
 // Ouvre l'écran : bon titre, bon nombre de dés "vides", résultat effacé
@@ -190,10 +282,7 @@ export function openDiceScreen(activity, diceCount) {
   });
   el.diceCount.textContent = diceCount;
 
-  el.dice.innerHTML = '';
-  for (let i = 0; i < diceCount; i++) {
-    el.dice.appendChild(createDie('?', 'die-empty'));
-  }
+  showWaitingDice(el.dice, diceCount);
 
   el.success.hidden = true;
   el.fail.hidden = true;
@@ -208,27 +297,30 @@ export function closeDiceScreen() {
   el.diceScreen.close();
 }
 
-// Affiche les dés lancés et met en valeur les 2 paires gagnantes.
+// Lance les dés, puis (une fois arrêtés) met en valeur les 2 paires gagnantes.
 // canReroll = true si on peut enchaîner (brouillard réussi et il en reste)
+// Renvoie une promesse tenue quand le résultat est affiché.
 export function renderDice(dice, pairs, canReroll) {
-  el.dice.innerHTML = '';
-  dice.forEach((value, index) => {
-    const die = createDie(value);
+  // Pendant que ça roule : plus de bouton (pas de double lancer), résultat effacé
+  el.rollBtn.hidden = true;
+  el.rerollBtn.hidden = true;
+  el.success.hidden = true;
+  el.fail.hidden = true;
+  el.equation.textContent = '';
+
+  return animateRoll(el.dice, dice).then(() => {
     if (pairs) {
-      if (pairs[0].includes(index)) die.classList.add('pair-a');
-      if (pairs[1].includes(index)) die.classList.add('pair-b');
+      const dieEls = el.dice.children;
+      pairs[0].forEach((index) => dieEls[index].classList.add('pair-a'));
+      pairs[1].forEach((index) => dieEls[index].classList.add('pair-b'));
     }
-    el.dice.appendChild(die);
+    el.success.hidden = !pairs;   // pas de paires → on cache "Réussi"
+    el.fail.hidden = !!pairs;     // des paires → on cache "Raté"
+    el.equation.textContent = pairs
+      ? `${dice[pairs[0][0]]} + ${dice[pairs[0][1]]} = ${dice[pairs[1][0]]} + ${dice[pairs[1][1]]}`
+      : '';
+    el.rerollBtn.hidden = !canReroll; // une tentative = un lancer, sauf la chaîne du brouillard
   });
-
-  el.success.hidden = !pairs;   // pas de paires → on cache "Réussi"
-  el.fail.hidden = !!pairs;     // des paires → on cache "Raté"
-  el.equation.textContent = pairs
-    ? `${dice[pairs[0][0]]} + ${dice[pairs[0][1]]} = ${dice[pairs[1][0]]} + ${dice[pairs[1][1]]}`
-    : '';
-
-  el.rollBtn.hidden = true;        // une tentative = un lancer...
-  el.rerollBtn.hidden = !canReroll; // ...sauf la chaîne du brouillard
 }
 
 // ===== Écran du matin =====
@@ -255,9 +347,7 @@ export function openMorningScreen(newDay, care, fog, info) {
   el.recapCare.textContent = care.total;
   el.recapFog.textContent = fog;
 
-  el.morningDice.innerHTML = '';
-  el.morningDice.appendChild(createDie('?', 'die-empty'));
-  el.morningDice.appendChild(createDie('?', 'die-empty'));
+  showWaitingDice(el.morningDice, 2);
 
   el.naturals.forEach((p) => { p.hidden = true; });
   el.outcomes.forEach((p) => { p.hidden = true; });
@@ -268,12 +358,15 @@ export function openMorningScreen(newDay, care, fog, info) {
   el.morningScreen.showModal();
 }
 
-// Affiche le jet du matin et ce qu'il a provoqué
+// Lance les 2 dés du matin, puis affiche ce qu'ils ont provoqué.
+// Renvoie une promesse tenue quand le résultat est affiché.
 export function renderMorningResult(die1, die2, care, fog, roll, outcome) {
-  el.morningDice.innerHTML = '';
-  el.morningDice.appendChild(createDie(die1));
-  el.morningDice.appendChild(createDie(die2));
+  el.morningRollBtn.hidden = true;   // pas de double lancer pendant que ça roule
+  return animateRoll(el.morningDice, [die1, die2])
+    .then(() => showMorningResult(die1, die2, care, fog, roll, outcome));
+}
 
+function showMorningResult(die1, die2, care, fog, roll, outcome) {
   el.naturals.forEach((p) => {
     p.hidden = Number(p.dataset.natural) !== roll.natural;
   });
