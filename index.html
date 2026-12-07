@@ -5,10 +5,15 @@
   <!-- Indispensable pour le mobile : la page prend la largeur réelle de l'écran -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Brain in a Jar</title>
-  <!-- Police manuscrite "Patrick Hand" (Google Fonts) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+  <meta name="description" content="Un cerveau dans un bocal à garder en vie. D'après Brain in a Jar de TechDweeb.">
+
+  <!-- PWA : carte d'identité de l'appli (nom, icônes, couleurs) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#111111">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+
+  <!-- Police "Patrick Hand" : déclarée dans le CSS, fichiers dans assets/fonts (hors ligne) -->
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -18,6 +23,8 @@
     <header class="header">
       <button class="menu-btn" id="btn-menu" aria-label="Menu" data-i18n-label="menu">☰</button>
       <h1 class="pet-name" id="pet-name">Brainy</h1>
+      <!-- Nom du jeu : toujours en anglais (pas de data-i18n) -->
+      <p class="game-title" lang="en">Brain in a Jar</p>
       <p class="tag day">
         <span data-i18n="day">Jour</span>
         <span id="day-count">1</span>
@@ -27,7 +34,9 @@
     <!-- Zone du bocal : dessin SVG "inline" (directement dans le HTML) -->
     <section class="jar-zone" id="jar-zone">
       <!-- aria-label (et pas <title>) : décrit l'image aux lecteurs d'écran sans afficher d'infobulle -->
-      <svg class="jar-svg" viewBox="0 0 220 262" role="img"
+      <!-- preserveAspectRatio "xMidYMin" : dessin centré en largeur mais collé en haut de sa zone
+           (sur PC, le haut du bocal s'aligne ainsi sur le haut de la jauge d'humeur) -->
+      <svg class="jar-svg" viewBox="0 0 220 262" preserveAspectRatio="xMidYMin meet" role="img"
            aria-label="Un cerveau dans un bocal" data-i18n-label="jarTitle">
 
         <!-- defs : des "outils" réutilisables, qui ne s'affichent pas seuls -->
@@ -112,37 +121,8 @@
       </svg>
     </section>
 
-    <!-- Besoins du jour : des "jetons" comme sur le playmat -->
-    <section class="needs">
-      <div class="need">
-        <span class="need-label" data-i18n="needFood">Repas</span>
-        <span class="tokens">
-          <span class="token" data-meal="breakfast"></span>
-          <span class="token" data-meal="lunch"></span>
-          <span class="token" data-meal="dinner"></span>
-        </span>
-      </div>
-      <div class="need">
-        <span class="need-label" data-i18n="needPlay">Jeu</span>
-        <span class="tokens">
-          <span class="token" data-play="1"></span>
-          <span class="token" data-play="2"></span>
-        </span>
-      </div>
-      <div class="need">
-        <span class="need-label" data-i18n="needFog">Brouillard</span>
-        <span class="fog-count" id="fog-count">0</span>
-      </div>
-      <div class="need">
-        <span class="need-label" data-i18n="needLove">Amour</span>
-        <svg class="heart" id="love-heart" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12,21 C5,15 2,11 2,7.5 C2,4.5 4.5,2 7.5,2 C9.5,2 11,3 12,5
-                   C13,3 14.5,2 16.5,2 C19.5,2 22,4.5 22,7.5 C22,11 19,15 12,21 Z"/>
-        </svg>
-      </div>
-    </section>
-
-    <!-- Jauge d'humeur : Éveillé ← Troublé ← Stable ← Content -->
+    <!-- Jauge d'humeur : Éveillé ← Troublé ← Stable ← Content
+         (juste sous le bocal : même ordre de lecture sur téléphone et sur PC) -->
     <section class="mood">
       <h2 class="tag" data-i18n="mood">Humeur</h2>
       <ol class="mood-gauge" id="mood-gauge">
@@ -191,6 +171,36 @@
         </li>
 
       </ol>
+    </section>
+
+    <!-- Besoins du jour : des "jetons" comme sur le playmat -->
+    <section class="needs">
+      <div class="need">
+        <span class="need-label" data-i18n="needFood">Repas</span>
+        <span class="tokens">
+          <span class="token" data-meal="breakfast"></span>
+          <span class="token" data-meal="lunch"></span>
+          <span class="token" data-meal="dinner"></span>
+        </span>
+      </div>
+      <div class="need">
+        <span class="need-label" data-i18n="needPlay">Jeu</span>
+        <span class="tokens">
+          <span class="token" data-play="1"></span>
+          <span class="token" data-play="2"></span>
+        </span>
+      </div>
+      <div class="need">
+        <span class="need-label" data-i18n="needFog">Brouillard</span>
+        <span class="fog-count" id="fog-count">0</span>
+      </div>
+      <div class="need">
+        <span class="need-label" data-i18n="needLove">Amour</span>
+        <svg class="heart" id="love-heart" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12,21 C5,15 2,11 2,7.5 C2,4.5 4.5,2 7.5,2 C9.5,2 11,3 12,5
+                   C13,3 14.5,2 16.5,2 C19.5,2 22,4.5 22,7.5 C22,11 19,15 12,21 Z"/>
+        </svg>
+      </div>
     </section>
 
     <!-- Tests du matin à rattraper (mode Einstein) : remplace les actions entre deux tests -->
@@ -414,7 +424,12 @@
 
   <!-- ===== Menu : mes cerveaux ===== -->
   <dialog class="dice-screen menu-screen" id="menu-screen">
+    <!-- Le même bouton ☰, à la même place que sur la page : un 2e clic referme le menu -->
+    <button class="menu-btn menu-btn-close" id="btn-menu-close"
+            aria-label="Fermer le menu" data-i18n-label="closeMenu">☰</button>
     <header class="dice-header">
+      <!-- Nom du jeu : toujours en anglais (pas de data-i18n) -->
+      <p class="menu-game-title" lang="en">Brain in a Jar</p>
       <h2 class="tag dice-title" data-i18n="menuTitle">Mes cerveaux</h2>
     </header>
 
@@ -428,12 +443,13 @@
       <button class="btn" id="btn-create" data-i18n="newBrain">Nouveau cerveau</button>
       <p class="menu-note" id="menu-full" data-i18n="menuFull" hidden>3 cerveaux maximum : tes mains sont pleines.</p>
       <button class="btn" id="btn-archives" data-i18n="archivesLink">Les archives du Programme</button>
-      <button class="btn-link" id="btn-menu-close" data-i18n="close">Fermer</button>
     </div>
 
     <!-- Pied de page : l'aide, discrète en bas à gauche (on n'y revient qu'en cas de besoin) -->
     <footer class="menu-footer">
       <button class="btn-link" id="btn-story" data-i18n="storyLink">Histoire et règles</button>
+      <!-- Visible seulement quand le navigateur propose l'installation (et pas déjà installée) -->
+      <button class="btn-link" id="btn-install" data-i18n="install" hidden>Installer l'appli</button>
     </footer>
   </dialog>
 

@@ -429,11 +429,35 @@ export function renderMenu(cards, canCreate, canClose) {
 }
 
 export function openMenu() {
-  if (!el.menuScreen.open) el.menuScreen.showModal();
+  el.menuScreen.classList.remove('closing');   // rouvert pendant qu'il se refermait : on annule
+  if (el.menuScreen.open) return;
+  // Le ☰ du menu se pose pile sur celui de la page : on recopie sa position à l'écran
+  // (elle change selon la taille de l'écran et la hauteur de l'en-tête, donc on la mesure à chaque fois)
+  const pageBtn = document.querySelector('#btn-menu').getBoundingClientRect();
+  el.menuScreen.style.setProperty('--menu-btn-top', `${pageBtn.top}px`);
+  el.menuScreen.style.setProperty('--menu-btn-left', `${pageBtn.left}px`);
+  el.menuScreen.showModal();
 }
+
+// Fermeture en douceur : close() ferait disparaître le menu d'un coup.
+// On lance d'abord l'animation de sortie (classe "closing"), et on ne ferme vraiment qu'à sa fin.
 export function closeMenu() {
-  el.menuScreen.close();
+  if (!el.menuScreen.open || el.menuScreen.classList.contains('closing')) return;
+  // Animations désactivées par l'utilisateur : pas d'animation, donc pas de "fin" à attendre
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.menuScreen.close();
+    return;
+  }
+  el.menuScreen.classList.add('closing');
 }
+
+// Fin d'une animation du menu : si c'est la sortie (et qu'on n'a pas rouvert entre-temps), on ferme
+el.menuScreen.addEventListener('animationend', (event) => {
+  if (event.animationName === 'slide-out' && el.menuScreen.classList.contains('closing')) {
+    el.menuScreen.classList.remove('closing');
+    el.menuScreen.close();
+  }
+});
 
 // ===== Création d'un cerveau =====
 

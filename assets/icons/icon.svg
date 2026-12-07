@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Icône de l'appli (provisoire) : le bocal et le cerveau du jeu, blanc sur fond noir.
+       Le dessin tient dans le cercle central (80 %) : les téléphones peuvent découper l'icône
+       en rond ou en carré arrondi ("maskable") sans couper le bocal. -->
+  <rect width="512" height="512" fill="#111"/>
+  <g transform="translate(107.5 76.5) scale(1.35)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Halo blanc autour du bocal -->
+    <g fill="#fafafa" stroke="#fafafa" stroke-width="10">
+      <path d="M66,64 C34,70 30,92 30,112 L30,214 C30,236 46,244 68,244 L152,244 C174,244 190,236 190,214 L190,112 C190,92 186,70 154,64 Z"/>
+      <rect x="60" y="22" width="100" height="32" rx="8"/>
+    </g>
+    <g stroke="#111" stroke-width="4" fill="none">
+      <!-- Couvercle + rainures -->
+      <rect x="60" y="22" width="100" height="32" rx="8" fill="#111"/>
+      <path d="M70,33 L150,33 M70,43 L150,43" stroke="#fafafa" stroke-width="3"/>
+      <!-- Col et corps du bocal -->
+      <rect x="68" y="54" width="84" height="12" fill="#fafafa"/>
+      <path fill="#fafafa" d="M66,64 C34,70 30,92 30,112 L30,214 C30,236 46,244 68,244 L152,244 C174,244 190,236 190,214 L190,112 C190,92 186,70 154,64 Z"/>
+      <!-- Surface du liquide et reflets -->
+      <path stroke-width="2.5" d="M33,94 q16,-5 32,0 t32,0 t32,0 t32,0 t24,0"/>
+      <path d="M42,86 Q44,76 54,71 M39,106 L39,142 M39,152 L39,160 M181,192 L181,212 Q181,226 170,232"/>
+      <!-- Cerveau -->
+      <g transform="translate(0 4)">
+        <path fill="#111" stroke-width="2.5" d="M174.7,166.3 A10.7,10.7 0 0 1 167.2,182.5 A15.9,15.9 0 0 1 144.3,190.9 A12.8,12.8 0 0 1 123.1,200.7 A15.9,15.9 0 0 1 96.7,199.7 A15.1,15.1 0 0 1 75.1,191 A13.6,13.6 0 0 1 51.9,182.5 A10.4,10.4 0 0 1 46.7,165.9 A10.4,10.4 0 0 1 47,149.9 A9.6,9.6 0 0 1 52.1,133.2 A14.9,14.9 0 0 1 75.4,124.8 A15.2,15.2 0 0 1 97.2,116.4 A14.5,14.5 0 0 1 123.6,115.3 A14,14 0 0 1 144.7,125.3 A15.7,15.7 0 0 1 167.3,133.8 A9.8,9.8 0 0 1 175,149.9 A9.8,9.8 0 0 1 174.7,166.3 Z"/>
+        <path stroke="#fafafa" stroke-width="3.5" d="M62,150 q8,-10 16,-2 q6,8 14,0 M58,168 q8,4 6,14 M72,172 q6,8 14,2 q8,-6 2,-12 M82,134 q10,-6 16,4 q4,8 12,4 M98,158 q-6,-10 4,-14 q10,-2 10,8 M90,186 q8,-8 16,0 q6,6 14,-2 M112,132 q8,-8 18,0 M122,166 q-8,-8 0,-14 q10,-4 14,6 q2,8 10,6 M134,186 q6,-10 16,-4 M146,142 q10,-2 12,8 q0,8 8,10"/>
+      </g>
+    </g>
+    <!-- Bulles -->
+    <g fill="#111">
+      <circle cx="96" cy="114" r="3.5"/><circle cx="132" cy="116" r="2.5"/><circle cx="114" cy="106" r="4"/>
+    </g>
+  </g>
+</svg>

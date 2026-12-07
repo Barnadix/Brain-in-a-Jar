@@ -346,6 +346,18 @@ on('#btn-goodbye', goodbye);
 
 on('#btn-menu', showMenu);
 on('#btn-menu-close', closeMenu);
+
+// Menu en tiroir : un clic sur la partie assombrie (à droite du tiroir) le referme, comme sur un site.
+// Le fond assombri appartient au <dialog> : on regarde donc si le clic tombe à droite de son cadre.
+document.querySelector('#menu-screen').addEventListener('click', (event) => {
+  const box = event.currentTarget.getBoundingClientRect();
+  if (event.target === event.currentTarget && event.clientX > box.right && pet) closeMenu();
+});
+// Échap : on remplace la fermeture brutale du navigateur par la nôtre, qui glisse
+document.querySelector('#menu-screen').addEventListener('cancel', (event) => {
+  event.preventDefault();
+  if (pet) closeMenu();
+});
 on('#brain-list', onBrainListClick);
 on('#btn-create', startCreate);
 on('#btn-create-confirm', confirmCreate);
@@ -419,6 +431,30 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') tick();
   else save();   // l'appli passe en arrière-plan : on sauvegarde (elle peut être fermée)
 });
+
+// ===== Appli installable et hors ligne (PWA) =====
+
+// Le service worker garde une copie du jeu pour jouer sans réseau (voir sw.js)
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+
+// Installation : le navigateur annonce qu'il peut installer l'appli → on montre le lien du menu.
+// (Chrome / Edge / Android ; Safari sur iPhone ne le fait pas : là, menu Partager → "Sur l'écran d'accueil".)
+let installPrompt = null;
+const installBtn = document.querySelector('#btn-install');
+window.addEventListener('beforeinstallprompt', (event) => {
+  installPrompt = event;          // on garde l'événement pour s'en servir au clic
+  installBtn.hidden = false;
+});
+installBtn.addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();         // la fenêtre "Installer l'appli ?" du navigateur
+  await installPrompt.userChoice;
+  installPrompt = null;           // un événement ne sert qu'une fois
+  installBtn.hidden = true;
+});
+window.addEventListener('appinstalled', () => { installBtn.hidden = true; });
 
 // 🔧 Temporaire, pour tester depuis la console (F12) : "pet" suit le cerveau affiché
 Object.defineProperty(window, 'pet', { get: () => pet });
