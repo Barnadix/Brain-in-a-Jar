@@ -943,6 +943,29 @@ body {
 .mode-option input:checked { accent-color: var(--paper); }
 .mode-option:has(input:checked) .mode-desc { opacity: 0.85; }
 
+/* ===== Compte en ligne ===== */
+/* Dans le menu : juste au-dessus du pied de page (c'est lui qui pousse le tout en bas) */
+.menu-account { margin-top: auto; width: 100%; text-align: center; }
+.menu-account:not([hidden]) + .menu-footer { margin-top: 8px; }   /* caché → le pied reprend sa place */
+.menu-account .btn-link { padding: 4px; }
+#account-email { font-weight: bold; word-break: break-all; }   /* une longue adresse passe à la ligne */
+
+/* Écran de connexion : une étape = un petit formulaire en colonne */
+.login-step {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+.code-input { font-size: 2rem; letter-spacing: 8px; text-align: center; }
+.login-step .btn-link { align-self: center; }
+#login-screen .alert { max-width: 340px; }
+
+/* Petit texte sur les données personnelles : discret mais lisible */
+.privacy-note { font-size: 0.9rem; opacity: 0.7; text-align: center; max-width: 340px; margin: 0; }
+
 /* ===== Confirmation d'abandon ===== */
 .confirm-screen[open] { justify-content: center; }
 .confirm-text { text-align: center; font-size: 1.2rem; max-width: 300px; }

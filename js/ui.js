@@ -596,3 +596,73 @@ export function openStoryScreen() {
 export function closeStoryScreen() {
   el.storyScreen.close();
 }
+
+// ===== Compte en ligne =====
+const account = {
+  menuBlock: document.querySelector('#menu-account'),
+  out: document.querySelector('#account-out'),
+  in: document.querySelector('#account-in'),
+  email: document.querySelector('#account-email'),
+  offerScreen: document.querySelector('#account-offer-screen'),
+  loginScreen: document.querySelector('#login-screen'),
+  stepEmail: document.querySelector('#login-step-email'),
+  stepCode: document.querySelector('#login-step-code'),
+  emailInput: document.querySelector('#login-email'),
+  emailShown: document.querySelector('#login-email-shown'),
+  codeInput: document.querySelector('#login-code'),
+  errors: document.querySelectorAll('[data-login-error]'),
+};
+
+// Menu : "Se connecter" ou "Connecté : adresse + Se déconnecter".
+// available = false → la partie en ligne n'existe pas (config vide) : on cache tout le bloc.
+export function renderAccount(available, email) {
+  account.menuBlock.hidden = !available;
+  account.out.hidden = email !== null;
+  account.in.hidden = email === null;
+  account.email.textContent = email || '';   // textContent : jamais interprété comme du HTML
+}
+
+// Proposition de compte (1re ouverture)
+export function openAccountOffer() {
+  account.offerScreen.showModal();
+}
+export function closeAccountOffer() {
+  account.offerScreen.close();
+}
+
+// Écran de connexion : toujours en commençant par l'adresse e-mail
+export function openLoginScreen() {
+  showLoginStep('email');
+  showLoginError(null);
+  account.codeInput.value = '';
+  account.loginScreen.showModal();
+  account.emailInput.focus();
+}
+export function closeLoginScreen() {
+  account.loginScreen.close();
+}
+
+// Étape affichée : 'email' ou 'code'
+export function showLoginStep(step) {
+  account.stepEmail.hidden = step !== 'email';
+  account.stepCode.hidden = step !== 'code';
+  account.emailShown.textContent = account.emailInput.value.trim();
+  if (step === 'code') account.codeInput.focus();
+}
+
+// Message d'erreur (null = aucun)
+export function showLoginError(kind) {
+  account.errors.forEach((p) => { p.hidden = p.dataset.loginError !== kind; });
+}
+
+export function getLoginEmail() {
+  return account.emailInput.value.trim();
+}
+export function getLoginCode() {
+  return account.codeInput.value.replace(/\s/g, '');   // "123 456" collé depuis l'e-mail → "123456"
+}
+
+// Pendant l'attente de la réponse du serveur : boutons désactivés (pas de double envoi)
+export function setLoginBusy(busy) {
+  account.loginScreen.querySelectorAll('button, input').forEach((item) => { item.disabled = busy; });
+}

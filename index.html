@@ -451,6 +451,20 @@
       <button class="btn" id="btn-archives" data-i18n="archivesLink">Les archives du Programme</button>
     </div>
 
+    <!-- Compte en ligne (caché si la partie en ligne n'est pas disponible) -->
+    <section class="menu-account" id="menu-account" hidden>
+      <div id="account-out">
+        <button class="btn-link" id="btn-login" data-i18n="login">☁ Se connecter</button>
+        <p class="menu-note" data-i18n="loginHint">pour retrouver ta partie sur tous tes appareils</p>
+      </div>
+      <div id="account-in" hidden>
+        <p class="menu-note">
+          <span data-i18n="loggedInAs">☁ Connecté :</span> <span id="account-email"></span>
+        </p>
+        <button class="btn-link" id="btn-logout" data-i18n="logout">Se déconnecter</button>
+      </div>
+    </section>
+
     <!-- Pied de page : l'aide, discrète en bas à gauche (on n'y revient qu'en cas de besoin) -->
     <footer class="menu-footer">
       <button class="btn-link" id="btn-story" data-i18n="storyLink">Histoire et règles</button>
@@ -678,6 +692,76 @@
   </dialog>
 
   <!-- type="module" : permet import/export entre nos fichiers JS -->
+  <!-- ===== Proposition de compte (1re ouverture, après l'histoire) ===== -->
+  <dialog class="dice-screen confirm-screen" id="account-offer-screen">
+    <header class="dice-header">
+      <h2 class="tag dice-title" data-i18n="accountOfferTitle">Ta partie partout</h2>
+    </header>
+    <p class="confirm-text" data-i18n="accountOfferText">
+      Tu as reçu une invitation ? Connecte-toi pour retrouver ta partie sur tous tes appareils.
+    </p>
+    <p class="privacy-note" data-i18n="privacyShort">
+      Seuls ton adresse e-mail et ta partie sont enregistrés, sur des serveurs en Europe (Suisse),
+      dans le respect du RGPD. Tu pourras tout supprimer quand tu veux.
+    </p>
+    <div class="dice-actions">
+      <button class="btn" id="btn-offer-login" data-i18n="login">☁ Se connecter</button>
+      <button class="btn-link" id="btn-offer-later" data-i18n="later">Plus tard</button>
+    </div>
+  </dialog>
+
+  <!-- ===== Connexion : e-mail, puis code à 6 chiffres ===== -->
+  <dialog class="dice-screen confirm-screen" id="login-screen">
+    <button class="close-btn" id="btn-login-close" aria-label="Fermer" data-i18n-label="close">✕</button>
+    <header class="dice-header">
+      <h2 class="tag dice-title" data-i18n="loginTitle">Se connecter</h2>
+    </header>
+
+    <!-- Étape 1 : l'adresse e-mail -->
+    <form class="login-step" id="login-step-email">
+      <label class="new-name">
+        <span data-i18n="emailLabel">Ton adresse e-mail</span>
+        <input class="report-input" id="login-email" type="email" required
+               autocomplete="email" maxlength="254">
+      </label>
+      <button class="btn" type="submit" data-i18n="sendCode">Recevoir un code</button>
+      <p class="privacy-note" data-i18n="privacyShort">
+        Seuls ton adresse e-mail et ta partie sont enregistrés, sur des serveurs en Europe (Suisse),
+        dans le respect du RGPD. Tu pourras tout supprimer quand tu veux.
+      </p>
+    </form>
+
+    <!-- Étape 2 : le code reçu -->
+    <form class="login-step" id="login-step-code" hidden>
+      <p class="confirm-text">
+        <span data-i18n="codeSentBefore">Si cette adresse a été invitée, un code vient d'être envoyé à</span>
+        <b id="login-email-shown"></b>.
+      </p>
+      <label class="new-name">
+        <span data-i18n="codeLabel">Code à 6 chiffres</span>
+        <!-- one-time-code : le téléphone peut proposer le code reçu automatiquement -->
+        <input class="report-input code-input" id="login-code" required
+               inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10">
+      </label>
+      <button class="btn" type="submit" data-i18n="loginConfirm">Me connecter</button>
+      <p class="menu-note" data-i18n="codeHelp">
+        Rien reçu après quelques minutes ? Regarde dans tes spams, ou demande une invitation.
+      </p>
+      <button class="btn-link" type="button" id="btn-login-change" data-i18n="changeEmail">Changer d'adresse</button>
+    </form>
+
+    <!-- Messages d'erreur : le JS n'affiche que le bon -->
+    <p class="alert" data-login-error="offline" hidden data-i18n="errOffline">Pas de connexion Internet. Réessaie plus tard.</p>
+    <p class="alert" data-login-error="rateLimit" hidden data-i18n="errRateLimit">Trop de demandes : attends quelques minutes avant de réessayer.</p>
+    <p class="alert" data-login-error="badEmail" hidden data-i18n="errBadEmail">Cette adresse e-mail ne semble pas valide.</p>
+    <p class="alert" data-login-error="badCode" hidden data-i18n="errBadCode">Code incorrect ou expiré. Vérifie-le, ou change d'adresse pour en recevoir un nouveau.</p>
+    <p class="alert" data-login-error="generic" hidden data-i18n="errGeneric">Un problème est survenu. Réessaie dans un moment.</p>
+  </dialog>
+
+  <!-- Bibliothèque officielle Supabase (MIT, voir assets/vendor/LICENSE-supabase-js.txt),
+       hébergée avec le jeu pour marcher hors ligne. Script "classique" : il s'exécute avant les
+       modules et se range dans window.supabase. -->
+  <script src="assets/vendor/supabase-2.120.0.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

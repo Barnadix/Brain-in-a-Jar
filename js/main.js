@@ -14,7 +14,12 @@ import {
   openCreateScreen, getCreateChoice, closeCreateScreen,
   openAbandonScreen, closeAbandonScreen, openStoryScreen, closeStoryScreen,
   renderArchives, openArchives, closeArchives, openArchivedReport,
+  renderAccount, openAccountOffer, closeAccountOffer, openLoginScreen, closeLoginScreen,
+  showLoginStep, showLoginError, getLoginEmail, getLoginCode, setLoginBusy,
 } from './ui.js';
+import {
+  isCloudAvailable, getAccountEmail, onAccountChange, sendCode, verifyCode, signOut,
+} from './cloud.js';
 import { rollDice, findTwoPairs } from './dice.js';
 import { clock, getGameNow, getGameDate, daysBetween } from './time.js';
 import { loadGame, saveGame, clearSave, loadDebugClock, saveDebugClock } from './save.js';
@@ -313,14 +318,80 @@ function onArchivesClick(event) {
 
 // ===== Histoire et règles =====
 
-// À la fermeture (bouton ou Échap) : au tout premier lancement, on enchaîne sur la création
+// À la fermeture (bouton ou Échap) : au tout premier lancement, on propose le compte
+// (une seule fois), puis on enchaîne sur la création du premier cerveau
 function onStoryClosed() {
   game.player.storySeen = true;
   save();
+  const firstLaunch = game.brains.length === 0 && game.history.length === 0;
+  if (firstLaunch && !game.player.accountOffered && isCloudAvailable() && !accountEmail) {
+    openAccountOffer();
+    return;
+  }
+  startFirstBrainIfNeeded();
+}
+
+// Aucun cerveau et le menu pas encore ouvert → menu + écran de création
+function startFirstBrainIfNeeded() {
   if (game.brains.length === 0 && !document.querySelector('#menu-screen').open) {
     showMenu();
     openCreateScreen(true);
   }
+}
+
+// ===== Compte en ligne (étape 14.3 : connexion ; la synchro viendra à l'étape 14.5) =====
+let accountEmail = null;          // adresse du joueur connecté, ou null
+let offerChoice = null;           // bouton choisi sur l'écran de proposition
+
+async function updateAccount() {
+  accountEmail = await getAccountEmail();
+  renderAccount(isCloudAvailable(), accountEmail);
+}
+// Connexion / déconnexion, même depuis un autre onglet : on met le menu à jour
+onAccountChange((email) => {
+  accountEmail = email;
+  renderAccount(isCloudAvailable(), email);
+});
+
+// Proposition de compte : quel que soit le choix, elle ne revient plus
+function onAccountOfferClosed() {
+  game.player.accountOffered = true;
+  save();
+  if (offerChoice === 'login') openLoginScreen();
+  else startFirstBrainIfNeeded();
+  offerChoice = null;
+}
+
+// Étape 1 : envoyer le code (async/await : on ATTEND la réponse du serveur sans bloquer l'écran)
+async function onSendCode(event) {
+  event.preventDefault();             // un <form> rechargerait la page : on l'en empêche
+  setLoginBusy(true);
+  showLoginError(null);
+  const error = await sendCode(getLoginEmail());
+  setLoginBusy(false);
+  if (error) showLoginError(error);
+  else showLoginStep('code');
+}
+
+// Étape 2 : vérifier le code
+async function onVerifyCode(event) {
+  event.preventDefault();
+  setLoginBusy(true);
+  showLoginError(null);
+  const error = await verifyCode(getLoginEmail(), getLoginCode());
+  setLoginBusy(false);
+  if (error) {
+    showLoginError(error);
+    showLoginStep('code');            // remet le curseur dans le champ du code
+    return;
+  }
+  closeLoginScreen();
+  await updateAccount();
+}
+
+async function onLogout() {
+  await signOut();
+  await updateAccount();
 }
 
 // ===== Outils de test (mode ?debug) =====
@@ -376,6 +447,19 @@ on('#btn-story', openStoryScreen);
 on('#btn-story-close', closeStoryScreen);
 document.querySelector('#story-screen').addEventListener('close', onStoryClosed);
 
+// Compte en ligne
+on('#btn-offer-login', () => { offerChoice = 'login'; closeAccountOffer(); });
+on('#btn-offer-later', closeAccountOffer);
+document.querySelector('#account-offer-screen').addEventListener('close', onAccountOfferClosed);
+on('#btn-login', openLoginScreen);
+on('#btn-logout', onLogout);
+on('#btn-login-close', closeLoginScreen);
+on('#btn-login-change', () => { showLoginError(null); showLoginStep('email'); });
+document.querySelector('#login-step-email').addEventListener('submit', onSendCode);
+document.querySelector('#login-step-code').addEventListener('submit', onVerifyCode);
+// Écran de connexion fermé au tout premier lancement : on enchaîne sur le premier cerveau
+document.querySelector('#login-screen').addEventListener('close', startFirstBrainIfNeeded);
+
 // Le soigneur est mémorisé dès qu'on le tape (profil du joueur sur cet appareil)
 document.querySelector('#report-caretaker').addEventListener('input', () => {
   game.player.caretaker = getCaretaker();
@@ -423,6 +507,7 @@ function tick() {
 }
 
 // ===== Démarrage =====
+updateAccount();   // connecté ou non ? (lu sur l'appareil, sans attendre Internet)
 tick();   // un nouveau jour depuis la dernière visite ? → le test du matin s'ouvre
 if (!game.player.storySeen) openStoryScreen();          // tout premier lancement : l'histoire
 else if (!pet) showMenu();                              // aucun cerveau affiché : le menu
