@@ -966,6 +966,53 @@ body {
 /* Petit texte sur les données personnelles : discret mais lisible */
 .privacy-note { font-size: 0.9rem; opacity: 0.7; text-align: center; max-width: 340px; margin: 0; }
 
+/* État de la synchro, sous l'e-mail : une seule ligne visible à la fois (choisie par le JS) */
+.sync-status { margin: 0; opacity: 0.7; }
+.sync-status [data-sync][hidden] { display: none; }
+
+/* Fusion : la liste des cerveaux à cocher */
+.merge-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.merge-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 3px solid var(--ink);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.merge-item input { width: 22px; height: 22px; accent-color: var(--ink); }
+.merge-name { flex: 1; font-weight: bold; }
+.merge-item:has(input:checked) { background: var(--ink); color: var(--paper); }
+.merge-item:has(input:checked) input { accent-color: var(--paper); }
+
+/* Petit message en haut, quelques secondes (popover : au-dessus de tous les écrans) */
+.toast {
+  inset: 16px 16px auto;          /* en haut, centré */
+  margin: 0 auto;
+  max-width: 420px;
+  border: none;
+  padding: 8px 18px 6px;
+  background: var(--ink);
+  color: var(--paper);
+  clip-path: var(--torn-tag);
+  font-size: 1.1rem;
+  text-align: center;
+}
+.toast:popover-open { animation: toast-in 0.3s ease-out; }
+.toast [data-toast][hidden] { display: none; }
+@keyframes toast-in { from { transform: translateY(-120%); } }
+@media (prefers-reduced-motion: reduce) { .toast:popover-open { animation: none; } }
+
 /* ===== Confirmation d'abandon ===== */
 .confirm-screen[open] { justify-content: center; }
 .confirm-text { text-align: center; font-size: 1.2rem; max-width: 300px; }

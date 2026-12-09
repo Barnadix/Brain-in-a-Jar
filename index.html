@@ -461,6 +461,13 @@
         <p class="menu-note">
           <span data-i18n="loggedInAs">☁ Connecté :</span> <span id="account-email"></span>
         </p>
+        <!-- État de la synchro : le JS montre la bonne ligne -->
+        <p class="menu-note sync-status" id="sync-status" hidden>
+          <span data-sync="ok"><span data-i18n="syncOk">Partie à jour</span> · <span id="sync-ago"></span></span>
+          <span data-sync="pending" data-i18n="syncPending">Envoi en cours…</span>
+          <span data-sync="offline" data-i18n="syncOffline">Hors ligne : envoi en attente</span>
+          <span data-sync="error" data-i18n="syncError">Synchro impossible pour l'instant</span>
+        </p>
         <button class="btn-link" id="btn-logout" data-i18n="logout">Se déconnecter</button>
       </div>
     </section>
@@ -603,6 +610,56 @@
       <button class="btn-link" id="btn-abandon-cancel" data-i18n="cancel" autofocus>Annuler</button>
     </div>
   </dialog>
+
+  <!-- ===== Déconnexion alors que des changements n'ont pas pu être envoyés ===== -->
+  <dialog class="dice-screen confirm-screen" id="logout-screen">
+    <header class="dice-header">
+      <h2 class="tag dice-title" data-i18n="logoutTitle">Se déconnecter ?</h2>
+    </header>
+    <p class="confirm-text" data-i18n="logoutText">
+      Tes derniers changements n'ont pas pu être envoyés (pas de connexion).
+      Si tu te déconnectes maintenant, ils seront perdus : seule la dernière version envoyée restera en ligne.
+    </p>
+    <div class="dice-actions">
+      <button class="btn" id="btn-logout-confirm" data-i18n="logoutConfirm">Me déconnecter quand même</button>
+      <button class="btn-link" id="btn-logout-cancel" data-i18n="cancel" autofocus>Annuler</button>
+    </div>
+  </dialog>
+
+  <!-- ===== Fusion : plus de 3 cerveaux entre l'appareil et le compte ===== -->
+  <dialog class="dice-screen confirm-screen" id="merge-screen">
+    <header class="dice-header">
+      <h2 class="tag dice-title" data-i18n="mergeTitle">Lesquels garder ?</h2>
+    </header>
+    <p class="confirm-text" data-i18n="mergeText">
+      Avec cet appareil et ton compte, tu as trop de cerveaux. Choisis-en 3 :
+      les autres partiront dans les archives.
+    </p>
+    <ul class="merge-list" id="merge-list"></ul>
+    <div class="dice-actions">
+      <button class="btn" id="btn-merge-confirm" data-i18n="mergeConfirm" disabled>Garder ces cerveaux</button>
+    </div>
+  </dialog>
+  <template id="merge-item-template">
+    <li>
+      <label class="merge-item">
+        <input type="checkbox">
+        <span class="merge-name"></span>
+        <span class="merge-day"><span data-i18n="day">Jour</span> <span class="merge-day-number"></span></span>
+      </label>
+    </li>
+  </template>
+
+  <!-- ===== Petit message qui s'affiche quelques secondes en haut =====
+       popover : il passe AU-DESSUS des écrans ouverts (menu, rapport…), sans les bloquer -->
+  <p class="toast" id="toast" role="status" popover="manual">
+    <span data-toast="updated" data-i18n="toastUpdated">Partie mise à jour depuis un autre appareil</span>
+    <span data-toast="restored" data-i18n="toastRestored">Partie récupérée depuis ton compte</span>
+    <span data-toast="merged"><span data-i18n="toastMerged">Parties réunies :</span>
+      <span class="toast-local"></span> <span data-i18n="toastMergedLocal">cerveau(x) de cet appareil</span>
+      + <span class="toast-online"></span> <span data-i18n="toastMergedOnline">en ligne</span></span>
+    <span data-toast="loggedOut" data-i18n="toastLoggedOut">Déconnecté : ta partie reste en sécurité en ligne</span>
+  </p>
 
   <!-- ===== Histoire et règles (1re ouverture, puis depuis le menu) ===== -->
   <dialog class="dice-screen story-screen" id="story-screen">

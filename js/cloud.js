@@ -1,6 +1,7 @@
 // cloud.js — Le SEUL fichier qui parle à Supabase (le serveur en ligne).
 // Étape 14.3 : la connexion (code à 6 chiffres reçu par e-mail).
-// Étape 14.5 : la synchronisation des parties viendra s'ajouter ici.
+// Étape 14.5 : lire / écrire la ligne de sauvegarde du joueur (table "saves").
+//              La logique de synchro (quoi envoyer, conflits, fusion) est dans sync.js.
 //
 // La bibliothèque officielle "supabase-js" est chargée par index.html (assets/vendor/),
 // avant les modules : elle se range dans la variable globale window.supabase.
@@ -61,12 +62,83 @@ export async function getAccountEmail() {
   return data.session ? data.session.user.email : null;
 }
 
-// Prévenir quand on se connecte ou se déconnecte (même depuis un autre onglet)
+// L'identifiant du joueur connecté (celui de la colonne user_id), ou null
+export async function getUserId() {
+  if (!client) return null;
+  const { data } = await client.auth.getSession();
+  return data.session ? data.session.user.id : null;
+}
+
+// Prévenir quand on se connecte ou se déconnecte (même depuis un autre onglet).
+// Le callback reçoit l'e-mail, l'identifiant (ou null, null) et l'événement
+// ('INITIAL_SESSION' à l'ouverture, 'SIGNED_IN', 'SIGNED_OUT'…).
 export function onAccountChange(callback) {
   if (!client) return;
   client.auth.onAuthStateChange((event, session) => {
-    callback(session ? session.user.email : null);
+    // setTimeout : la bibliothèque déconseille d'appeler Supabase PENDANT cet événement
+    setTimeout(() => callback(session ? session.user.email : null, session ? session.user.id : null, event));
   });
+}
+
+// ===== La sauvegarde en ligne (une seule ligne par compte, protégée par la RLS) =====
+// Chaque fonction renvoie un objet { ok, ... } au lieu de "planter" : le réseau peut toujours
+// manquer, et le jeu doit continuer quoi qu'il arrive (local d'abord).
+//   { ok: true, ... }                   → réussi
+//   { ok: false, problem: 'offline' }   → pas de réseau : on réessaiera
+//   { ok: false, problem: 'conflict' }  → quelqu'un (un autre appareil) a écrit avant nous
+//   { ok: false, problem: 'error' }     → autre souci (noté dans la console)
+
+function problemOf(error) {
+  if (!navigator.onLine || error.name === 'TypeError' || /fetch|network/i.test(error.message || '')) {
+    return 'offline';
+  }
+  // 40001 = notre trigger saves_guard (version pas égale à l'ancienne + 1)
+  // 23505 = la ligne existe déjà (un autre appareil l'a créée juste avant nous)
+  if (error.code === '40001' || error.code === '23505') return 'conflict';
+  console.error('Sauvegarde en ligne :', error);
+  return 'error';
+}
+
+// Lire MA sauvegarde. La RLS ne laisse voir que ma ligne : pas besoin de filtrer.
+// → { ok: true, row: { data, version } } ou { ok: true, row: null } si rien en ligne
+export async function fetchSave() {
+  try {
+    const { data, error } = await client.from('saves').select('data, version').maybeSingle();
+    if (error) return { ok: false, problem: problemOf(error) };
+    return { ok: true, row: data };
+  } catch (error) {
+    return { ok: false, problem: problemOf(error) };
+  }
+}
+
+// Première écriture : crée ma ligne (le serveur la met en version 1)
+export async function insertSave(data) {
+  try {
+    const { data: row, error } = await client.from('saves').insert({ data }).select('version').single();
+    if (error) return { ok: false, problem: problemOf(error) };
+    return { ok: true, version: row.version };
+  } catch (error) {
+    return { ok: false, problem: problemOf(error) };
+  }
+}
+
+// Écritures suivantes : "remplace ma ligne SI elle est encore à la version que je connais".
+// C'est le verrou anti-conflit : si un autre appareil a écrit entre-temps, la version en ligne
+// a changé → aucune ligne ne correspond → conflit. (Et le trigger refuse toute version ≠ +1.)
+export async function updateSave(userId, data, knownVersion) {
+  try {
+    const { data: row, error } = await client.from('saves')
+      .update({ data, version: knownVersion + 1 })
+      .eq('user_id', userId)
+      .eq('version', knownVersion)
+      .select('version')
+      .maybeSingle();
+    if (error) return { ok: false, problem: problemOf(error) };
+    if (!row) return { ok: false, problem: 'conflict' };
+    return { ok: true, version: row.version };
+  } catch (error) {
+    return { ok: false, problem: problemOf(error) };
+  }
 }
 
 // Traduit une erreur de Supabase en une "sorte" d'erreur que l'écran sait afficher

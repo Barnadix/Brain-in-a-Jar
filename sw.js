@@ -22,6 +22,7 @@ const FILES = [
   'js/save.js',
   'js/config.js',
   'js/cloud.js',
+  'js/sync.js',
   'assets/vendor/supabase-2.120.0.js',
   'assets/fonts/PatrickHand-Regular-latin.woff2',
   'assets/fonts/PatrickHand-Regular-latin-ext.woff2',
@@ -47,7 +48,9 @@ self.addEventListener('activate', (event) => {
 // Chaque fichier demandé par le jeu passe par ici
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  // On ne s'occupe que des lectures (GET) de notre propre site
+  // On ne s'occupe que des lectures (GET) de notre propre site.
+  // Les appels à Supabase (autre site) ne passent donc JAMAIS par la réserve : aucune partie de
+  // joueur n'y est copiée, et hors ligne le jeu sait qu'il est hors ligne (pas de vieille copie).
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
 
   event.respondWith(

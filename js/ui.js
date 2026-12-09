@@ -666,3 +666,91 @@ export function getLoginCode() {
 export function setLoginBusy(busy) {
   account.loginScreen.querySelectorAll('button, input').forEach((item) => { item.disabled = busy; });
 }
+
+// ===== Synchro (étape 14.5) =====
+const sync = {
+  status: document.querySelector('#sync-status'),
+  lines: document.querySelectorAll('[data-sync]'),
+  ago: document.querySelector('#sync-ago'),
+  toast: document.querySelector('#toast'),
+  logoutScreen: document.querySelector('#logout-screen'),
+  mergeScreen: document.querySelector('#merge-screen'),
+  mergeList: document.querySelector('#merge-list'),
+  mergeConfirm: document.querySelector('#btn-merge-confirm'),
+  mergeTemplate: document.querySelector('#merge-item-template'),
+};
+
+// "il y a 2 minutes", "à l'instant"… dans la langue de la page (Intl = outils de langue du navigateur)
+function timeAgo(timestamp) {
+  const formatter = new Intl.RelativeTimeFormat(document.documentElement.lang, { numeric: 'auto' });
+  const seconds = Math.round((timestamp - Date.now()) / 1000);
+  if (seconds > -60) return formatter.format(0, 'second');                 // "maintenant"
+  if (seconds > -3600) return formatter.format(Math.round(seconds / 60), 'minute');
+  if (seconds > -86400) return formatter.format(Math.round(seconds / 3600), 'hour');
+  return formatter.format(Math.round(seconds / 86400), 'day');
+}
+
+// Ligne d'état sous l'e-mail dans le menu. info = null (pas connecté) ou { state, lastSyncAt }
+export function renderSyncStatus(info) {
+  sync.status.hidden = info === null;
+  if (!info) return;
+  sync.lines.forEach((line) => { line.hidden = line.dataset.sync !== info.state; });
+  sync.ago.textContent = info.lastSyncAt ? timeAgo(info.lastSyncAt) : '';
+}
+
+// Petit message en haut pendant 5 s. notice = { kind, local, online } (local/online : fusion)
+export function showToast(notice) {
+  sync.toast.querySelectorAll('[data-toast]').forEach((span) => {
+    span.hidden = span.dataset.toast !== notice.kind;
+  });
+  if (notice.kind === 'merged') {
+    sync.toast.querySelector('.toast-local').textContent = notice.local;
+    sync.toast.querySelector('.toast-online').textContent = notice.online;
+  }
+  if (!sync.toast.matches(':popover-open')) sync.toast.showPopover();
+  setTimeout(() => { if (sync.toast.matches(':popover-open')) sync.toast.hidePopover(); }, 5000);
+}
+
+// Déconnexion impossible à envoyer : on demande confirmation.
+// Renvoie une promesse : true = se déconnecter quand même, false = annuler.
+export function confirmLogout() {
+  return new Promise((resolve) => {
+    const confirmBtn = document.querySelector('#btn-logout-confirm');
+    const cancelBtn = document.querySelector('#btn-logout-cancel');
+    const answer = (value) => {
+      sync.logoutScreen.close();
+      resolve(value);
+    };
+    confirmBtn.onclick = () => answer(true);
+    cancelBtn.onclick = () => answer(false);
+    sync.logoutScreen.oncancel = (event) => { event.preventDefault(); answer(false); };   // Échap = annuler
+    sync.logoutScreen.showModal();
+  });
+}
+
+// Fusion avec trop de cerveaux : le joueur coche ceux à garder (exactement "max").
+// Renvoie une promesse qui donne la liste des identifiants gardés.
+export function chooseBrainsToKeep(brains, max) {
+  return new Promise((resolve) => {
+    sync.mergeList.replaceChildren();
+    for (const brain of brains) {
+      const item = sync.mergeTemplate.content.cloneNode(true);
+      item.querySelector('input').value = brain.id;
+      item.querySelector('.merge-name').textContent = brain.name;
+      item.querySelector('.merge-day-number').textContent = brain.day;
+      sync.mergeList.append(item);
+    }
+    const boxes = [...sync.mergeList.querySelectorAll('input')];
+    const checked = () => boxes.filter((box) => box.checked);
+    sync.mergeConfirm.disabled = true;
+    sync.mergeList.onchange = () => { sync.mergeConfirm.disabled = checked().length !== max; };
+    sync.mergeConfirm.onclick = () => {
+      if (checked().length !== max) return;
+      sync.mergeScreen.close();
+      resolve(checked().map((box) => box.value));
+    };
+    // Choix obligatoire : Échap ne ferme pas cet écran
+    sync.mergeScreen.oncancel = (event) => event.preventDefault();
+    sync.mergeScreen.showModal();
+  });
+}

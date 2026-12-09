@@ -16,10 +16,14 @@ import {
   renderArchives, openArchives, closeArchives, openArchivedReport,
   renderAccount, openAccountOffer, closeAccountOffer, openLoginScreen, closeLoginScreen,
   showLoginStep, showLoginError, getLoginEmail, getLoginCode, setLoginBusy,
+  renderSyncStatus, showToast, confirmLogout, chooseBrainsToKeep,
 } from './ui.js';
 import {
-  isCloudAvailable, getAccountEmail, onAccountChange, sendCode, verifyCode, signOut,
+  isCloudAvailable, getAccountEmail, getUserId, onAccountChange, sendCode, verifyCode, signOut,
 } from './cloud.js';
+import {
+  initSync, setSyncUser, syncNow, scheduleSend, sendNow, getSyncStatus,
+} from './sync.js';
 import { rollDice, findTwoPairs } from './dice.js';
 import { clock, getGameNow, getGameDate, daysBetween } from './time.js';
 import { loadGame, saveGame, clearSave, loadDebugClock, saveDebugClock } from './save.js';
@@ -48,10 +52,38 @@ let pet = game.brains.find((brain) => brain.id === game.activeId) || null;
 setCaretaker(game.player.caretaker);
 
 // Sauvegarde automatique (appelée à chaque rafraîchissement, donc après chaque action)
+// 1) toujours sur l'appareil (local d'abord), 2) si connecté et si quelque chose a vraiment
+// changé, un envoi en ligne est programmé (sync.js décide).
 let saving = true;
 function save() {
-  if (saving) saveGame(game);
+  if (!saving) return;
+  saveGame(game);
+  scheduleSend();
 }
+
+// ===== Synchro en ligne (étape 14.5) : ce que main.js prête à sync.js =====
+const NOTICE_KEY = 'brain-in-a-jar/notice';   // message à afficher après un redémarrage
+let restarting = false;
+
+// Redémarrer le jeu sur une nouvelle partie (reçue en ligne, fusionnée, ou effacée).
+// Plutôt que de remettre à jour chaque écran à la main, on sauvegarde puis on recharge la page :
+// le démarrage normal sait déjà tout réafficher (comme un automate qu'on redémarre après
+// un chargement de programme). Le message est gardé pour être affiché après le rechargement.
+function restart(notice) {
+  if (restarting) return;
+  restarting = true;
+  saveGame(game);
+  saving = false;                      // plus aucune sauvegarde avant le rechargement
+  sessionStorage.setItem(NOTICE_KEY, JSON.stringify(notice));
+  location.reload();
+}
+
+initSync(game, {
+  save,
+  restart,
+  chooseBrains: chooseBrainsToKeep,
+  onStatus: renderSyncStatus,
+});
 
 // ===== Le temps du jeu =====
 
@@ -234,6 +266,7 @@ function updateMenu() {
 
 function showMenu() {
   updateMenu();
+  renderSyncStatus(getSyncStatus());   // "à jour · il y a 2 minutes" recalculé à l'ouverture
   openMenu();
 }
 
@@ -339,19 +372,50 @@ function startFirstBrainIfNeeded() {
   }
 }
 
-// ===== Compte en ligne (étape 14.3 : connexion ; la synchro viendra à l'étape 14.5) =====
+// ===== Compte en ligne (14.3 : connexion ; 14.5 : synchro) =====
 let accountEmail = null;          // adresse du joueur connecté, ou null
+let accountUserId = null;         // son identifiant (celui de la ligne en ligne), ou null
 let offerChoice = null;           // bouton choisi sur l'écran de proposition
 
 async function updateAccount() {
   accountEmail = await getAccountEmail();
   renderAccount(isCloudAvailable(), accountEmail);
+  renderSyncStatus(getSyncStatus());
 }
-// Connexion / déconnexion, même depuis un autre onglet : on met le menu à jour
-onAccountChange((email) => {
+
+// Un joueur vient d'être reconnu (ouverture du jeu ou connexion) : on lance la synchro
+function startSyncFor(userId) {
+  if (userId === accountUserId) return syncNow();   // déjà lancée : on attend la même
+  accountUserId = userId;
+  setSyncUser(userId);
+  return syncNow();
+}
+
+// Connexion / déconnexion, même depuis un autre onglet
+onAccountChange((email, userId, event) => {
   accountEmail = email;
   renderAccount(isCloudAvailable(), email);
+  if (userId) {
+    startSyncFor(userId);
+  } else if (accountUserId) {
+    accountUserId = null;
+    setSyncUser(null);
+    // Déconnexion faite dans un autre onglet : ici aussi, la partie quitte l'appareil
+    if (event === 'SIGNED_OUT') forgetLocalGame();
+  }
+  renderSyncStatus(getSyncStatus());
 });
+
+// Déconnexion = la partie est retirée de cet appareil (elle reste en ligne).
+// Ce qui est propre à l'appareil (histoire déjà vue, proposition déjà faite) est gardé.
+function forgetLocalGame() {
+  game.brains = [];
+  game.history = [];
+  game.player.caretaker = '';
+  game.activeId = null;
+  game.sync = null;
+  restart({ kind: 'loggedOut' });
+}
 
 // Proposition de compte : quel que soit le choix, elle ne revient plus
 function onAccountOfferClosed() {
@@ -379,19 +443,27 @@ async function onVerifyCode(event) {
   setLoginBusy(true);
   showLoginError(null);
   const error = await verifyCode(getLoginEmail(), getLoginCode());
-  setLoginBusy(false);
   if (error) {
+    setLoginBusy(false);
     showLoginError(error);
     showLoginStep('code');            // remet le curseur dans le champ du code
     return;
   }
+  // Connecté : on synchronise AVANT de fermer l'écran (bouton grisé pendant ce temps).
+  // Si une partie arrive d'en ligne ou est fusionnée, le jeu redémarre tout seul dessus.
+  await startSyncFor(await getUserId());
+  setLoginBusy(false);
   closeLoginScreen();
   await updateAccount();
 }
 
+// Se déconnecter : on essaie d'abord d'envoyer les derniers changements.
+// Impossible (hors ligne) → on prévient, et le joueur décide.
 async function onLogout() {
+  const allSent = await sendNow();
+  if (!allSent && !(await confirmLogout())) return;
   await signOut();
-  await updateAccount();
+  forgetLocalGame();
 }
 
 // ===== Outils de test (mode ?debug) =====
@@ -508,6 +580,14 @@ function tick() {
 
 // ===== Démarrage =====
 updateAccount();   // connecté ou non ? (lu sur l'appareil, sans attendre Internet)
+// La synchro démarre toute seule si on est connecté (événement INITIAL_SESSION, voir onAccountChange)
+
+// Message laissé avant un redémarrage (partie reçue, fusionnée, déconnexion)
+const notice = sessionStorage.getItem(NOTICE_KEY);
+if (notice) {
+  sessionStorage.removeItem(NOTICE_KEY);
+  showToast(JSON.parse(notice));
+}
 tick();   // un nouveau jour depuis la dernière visite ? → le test du matin s'ouvre
 if (!game.player.storySeen) openStoryScreen();          // tout premier lancement : l'histoire
 else if (!pet) showMenu();                              // aucun cerveau affiché : le menu
@@ -517,9 +597,16 @@ else if (testsLeft() > 0 && !document.querySelector('dialog[open]')) openNextTes
 setInterval(tick, DEBUG ? 1000 : 30 * 1000);
 // Retour sur l'onglet / l'appli (téléphone sorti de veille) : on vérifie tout de suite
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') tick();
-  else save();   // l'appli passe en arrière-plan : on sauvegarde (elle peut être fermée)
+  if (document.visibilityState === 'visible') {
+    tick();
+    syncNow();     // as-tu joué sur un autre appareil entre-temps ?
+  } else {
+    save();        // l'appli passe en arrière-plan : on sauvegarde (elle peut être fermée)
+    sendNow();     // et on tente d'envoyer tout de suite
+  }
 });
+// Le réseau revient : on rattrape ce qui n'a pas pu partir
+window.addEventListener('online', () => syncNow());
 
 // ===== Appli installable et hors ligne (PWA) =====
 
